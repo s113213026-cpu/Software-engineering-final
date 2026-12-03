@@ -46,3 +46,11 @@ def init_app(app):
                            VALUES (?, ?, ?, ?, ?, ?)""",
                         (username, generate_password_hash(pwd), name, role, status, email),
                     )
+            # 確保既有資料庫的教室 360 全景照片指向本地無 CORS 限制的靜態檔案
+            connection.execute(
+                """UPDATE rooms
+                   SET panorama_url = '/static/images/pano_sample.jpg'
+                   WHERE panorama_url IS NULL
+                      OR panorama_url = ''
+                      OR panorama_url LIKE 'https://pannellum.org/%'"""
+            )

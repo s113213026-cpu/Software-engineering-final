@@ -75,12 +75,12 @@ CREATE TABLE IF NOT EXISTS course_preferences (
 -- 初始化預設資料 (管院真實教室範本，參考暨大管院/國企系空間)
 -- ========================================================
 INSERT INTO rooms (code, name, floor, capacity, room_type, equipment, description, image_url, panorama_url, floor_plan_x, floor_plan_y) VALUES
-    ('管268', '階梯演講廳', '2 樓', 120, '階梯教室', '雙槍投影機、無線麥克風2支、簡報筆、專業錄音設備、電子講桌', '管理學院大型階梯國際演講廳，適合舉辦學術研討會、專題演講及跨班大型課程。', '/static/images/rooms/r268.jpg', 'https://pannellum.org/images/cerro-toco-0.jpg', 65.5, 30.2),
-    ('管115', '專業研討室', '1 樓', 45, '研討室', '單槍高畫質投影機、電動布幕、無線麥克風、白板、活動折合課桌椅', '適合各系所專題討論、研究所研討課程或小組會議，桌椅可彈性調整排法。', '/static/images/rooms/r115.jpg', 'https://pannellum.org/images/alma.jpg', 25.0, 42.0),
-    ('管116', '個案研討室', '1 樓', 40, '研討室', '高階投影機、環繞音響、互動電子白板、分組圓桌', '管院特色個案教學空間，配備多向白板與分組討論設施。', '/static/images/rooms/r116.jpg', 'https://pannellum.org/images/bma-1.jpg', 38.0, 42.0),
-    ('管218', '專業電腦教室', '2 樓', 65, '電腦教室', '雙投影幕、廣播教學系統、高效能學生電腦65台、教師主控台', '供統計軟體、大數據分析、程式設計與專業證照考試教學使用。', '/static/images/rooms/r218.jpg', 'https://pannellum.org/images/cerro-toco-0.jpg', 72.0, 60.5),
-    ('管318', '碩士班研討教室', '3 樓', 35, '研討室', '單槍投影機、大型玻璃白板、多功能影音擴大機、會議型長桌', '提供研究所專題研究、論文口試及碩專班夜間課程專用。', '/static/images/rooms/r318.jpg', 'https://pannellum.org/images/alma.jpg', 50.0, 35.0),
-    ('管418', '多功能個案討論室', '4 樓', 50, '個案教室', '雙投影機、U型弧形發言階梯桌椅、發言鵝頸麥克風', '標準哈佛式個案討論教室，階梯視角良好，適合高互動性教學。', '/static/images/rooms/r418.jpg', 'https://pannellum.org/images/bma-1.jpg', 45.0, 70.0),
-    ('A101', '一般大教室', '1 樓', 80, '一般教室', '高流明投影機、固定課桌椅、雙無線麥克風', '管院基礎核心必修課程大班教室。', '/static/images/rooms/a101.jpg', 'https://pannellum.org/images/alma.jpg', 15.0, 20.0),
-    ('A201', '多功能研討室', '2 樓', 30, '研討室', '液晶電視顯示器、白板、自由移動桌椅', '適合學生社團會議、學生專案討論及教師諮詢時間。', '/static/images/rooms/a201.jpg', 'https://pannellum.org/images/cerro-toco-0.jpg', 20.0, 75.0)
+    ('管268', '階梯演講廳', '2 樓', 120, '階梯教室', '雙槍投影機、無線麥克風2支、簡報筆、專業錄音設備、電子講桌', '管理學院大型階梯國際演講廳，適合舉辦學術研討會、專題演講及跨班大型課程。', '/static/images/rooms/r268.jpg', '/static/images/pano_sample.jpg', 65.5, 30.2),
+    ('管115', '專業研討室', '1 樓', 45, '研討室', '單槍高畫質投影機、電動布幕、無線麥克風、白板、活動折合課桌椅', '適合各系所專題討論、研究所研討課程或小組會議，桌椅可彈性調整排法。', '/static/images/rooms/r115.jpg', '/static/images/pano_sample.jpg', 25.0, 42.0),
+    ('管116', '個案研討室', '1 樓', 40, '研討室', '高階投影機、環繞音響、互動電子白板、分組圓桌', '管院特色個案教學空間，配備多向白板與分組討論設施。', '/static/images/rooms/r116.jpg', '/static/images/pano_sample.jpg', 38.0, 42.0),
+    ('管218', '專業電腦教室', '2 樓', 65, '電腦教室', '雙投影幕、廣播教學系統、高效能學生電腦65台、教師主控台', '供統計軟體、大數據分析、程式設計與專業證照考試教學使用。', '/static/images/rooms/r218.jpg', '/static/images/pano_sample.jpg', 72.0, 60.5),
+    ('管318', '碩士班研討教室', '3 樓', 35, '研討室', '單槍投影機、大型玻璃白板、多功能影音擴大機、會議型長桌', '提供研究所專題研究、論文口試及碩專班夜間課程專用。', '/static/images/rooms/r318.jpg', '/static/images/pano_sample.jpg', 50.0, 35.0),
+    ('管418', '多功能個案討論室', '4 樓', 50, '個案教室', '雙投影機、U型弧形發言階梯桌椅、發言鵝頸麥克風', '標準哈佛式個案討論教室，階梯視角良好，適合高互動性教學。', '/static/images/rooms/r418.jpg', '/static/images/pano_sample.jpg', 45.0, 70.0),
+    ('A101', '一般大教室', '1 樓', 80, '一般教室', '高流明投影機、固定課桌椅、雙無線麥克風', '管院基礎核心必修課程大班教室。', '/static/images/rooms/a101.jpg', '/static/images/pano_sample.jpg', 15.0, 20.0),
+    ('A201', '多功能研討室', '2 樓', 30, '研討室', '液晶電視顯示器、白板、自由移動桌椅', '適合學生社團會議、學生專案討論及教師諮詢時間。', '/static/images/rooms/a201.jpg', '/static/images/pano_sample.jpg', 20.0, 75.0)
 ON CONFLICT(code) DO NOTHING;

@@ -111,7 +111,7 @@
 
                     pannellum.viewer('demo-panorama-viewer', {
                         "type": "equirectangular",
-                        "panorama": "https://pannellum.org/images/cerro-toco-0.jpg",
+                        "panorama": "{{ url_for('static', filename='images/pano_sample.jpg') }}",
                         "autoLoad": true,
                         "autoRotate": -2,
                         "showZoomCtrl": true,
