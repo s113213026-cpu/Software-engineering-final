@@ -1,22 +1,107 @@
 {% extends 'base.html' %}
+{% block title %}首頁{% endblock %}
 
 {% block content %}
-<section class="intro">
-    <p class="eyebrow">軟體工程學期專案</p>
-    <h1>管院空間與課程</h1>
+<section class="portal-hero" aria-label="系統總覽">
+    <div class="portal-hero-body">
+        <p class="hero-eyebrow">國立暨南國際大學管理學院</p>
+        <h1 class="hero-title">管院空間與課程資源入口</h1>
+        <p class="hero-lead">
+            整合教室規格與 360° 全景導覽、線上空間與物品預約借用，以及教師志願排課與衝突調度，提供全院師生一站式空間管理服務。
+        </p>
+        <div class="hero-actions">
+            <a class="hero-btn hero-btn-primary" href="{{ url_for('spaces.index') }}">瀏覽教室與 360° 導覽</a>
+            <a class="hero-btn hero-btn-secondary" href="{{ url_for('spaces.floor_map') }}">查看管院平面圖</a>
+            <a class="hero-btn hero-btn-ghost" href="{{ url_for('bookings.index') }}">前往預約借用</a>
+        </div>
+    </div>
 </section>
-<section class="modules" aria-label="專案模組">
-    <a class="module" href="{{ url_for('spaces.index') }}">
+
+{% if admin_alerts %}
+<section class="admin-todo-bar" aria-label="管理員待辦提醒">
+    <span class="admin-todo-title">管理員即時待辦</span>
+    <div class="admin-todo-links">
+        <a class="admin-todo-pill {% if admin_alerts.pending_users > 0 %}has-count{% endif %}" href="{{ url_for('auth.admin_users') }}">
+            待審核帳號 <strong>{{ admin_alerts.pending_users }}</strong>
+        </a>
+        <a class="admin-todo-pill {% if admin_alerts.pending_bookings > 0 %}has-count{% endif %}" href="{{ url_for('bookings.admin_index') }}">
+            待審核借用 <strong>{{ admin_alerts.pending_bookings }}</strong>
+        </a>
+        <a class="admin-todo-pill {% if admin_alerts.unreturned_bookings > 0 %}has-count{% endif %}" href="{{ url_for('bookings.admin_index') }}">
+            借出未歸還 <strong>{{ admin_alerts.unreturned_bookings }}</strong>
+        </a>
+        <a class="admin-todo-pill" href="{{ url_for('spaces.admin_list') }}">
+            教室資料維護
+        </a>
+    </div>
+</section>
+{% endif %}
+
+<section class="portal-stats" aria-label="即時統計">
+    <div class="stat-tile">
+        <span class="stat-num">{{ stats.active_rooms }}</span>
+        <span class="stat-label">開放借用空間</span>
+    </div>
+    <div class="stat-tile">
+        <span class="stat-num">{{ stats.pano_rooms }}</span>
+        <span class="stat-label">360° 實景教室</span>
+    </div>
+    <div class="stat-tile">
+        <span class="stat-num">{{ stats.approved_bookings }}</span>
+        <span class="stat-label">已核准空間借用</span>
+    </div>
+    <div class="stat-tile">
+        <span class="stat-num">{{ stats.confirmed_courses }}</span>
+        <span class="stat-label">已確認排課時段</span>
+    </div>
+</section>
+
+<section class="portal-section-heading">
+    <h2>核心服務模組</h2>
+    <p class="muted">三大模組共用統一帳號與即時資料庫，排課時段與教室借用自動連動檢核。</p>
+</section>
+
+<section class="modules portal-modules" aria-label="系統服務模組">
+    <a class="module portal-module-card" href="{{ url_for('spaces.index') }}">
+        <div class="module-top-row">
+            <span class="module-tag tag-public">免登入公開</span>
+            <span class="module-arrow" aria-hidden="true">→</span>
+        </div>
         <h2>管院空間查詢</h2>
-        <p>瀏覽教室與樓層資訊。</p>
+        <p>依樓層、類型與容納人數快速篩選教室，支援 360° 全景環顧與互動式管院樓層平面圖定位。</p>
+        <ul class="module-highlights">
+            <li>教室設備規格與即時預約狀態</li>
+            <li>Pannellum 360° 互動全景檢視</li>
+            <li>管理員後台教室 CRUD 維護</li>
+        </ul>
     </a>
-    <a class="module" href="{{ url_for('bookings.index') }}">
+
+    <a class="module portal-module-card" href="{{ url_for('bookings.index') }}">
+        <div class="module-top-row">
+            <span class="module-tag tag-member">需登入使用</span>
+            <span class="module-arrow" aria-hidden="true">→</span>
+        </div>
         <h2>空間與物品預約借用</h2>
-        <p>登入後查看借用紀錄。</p>
+        <p>以週曆檢視各教室使用與排課佔用狀況，線上申請教室與鑰匙、簡報筆、筆電等設備借用。</p>
+        <ul class="module-highlights">
+            <li>自動防重疊與已確認排課鎖定</li>
+            <li>管理員線上審核與審核意見紀錄</li>
+            <li>鑰匙與物品領用／歸還完整追蹤</li>
+        </ul>
     </a>
-    <a class="module" href="{{ url_for('scheduling.index') }}">
-        <h2>志願排課</h2>
-        <p>登入後查看課程志願。</p>
+
+    <a class="module portal-module-card" href="{{ url_for('scheduling.index') }}">
+        <div class="module-top-row">
+            <span class="module-tag tag-teacher">教師／管理員</span>
+            <span class="module-arrow" aria-hidden="true">→</span>
+        </div>
+        <h2>志願排課管理</h2>
+        <p>教師線上填報與管理個人排課志願，管理員於全院週日曆拖曳調課、偵測衝堂並確認定案。</p>
+        <ul class="module-highlights">
+            <li>教室撞期、教師衝堂與借用衝突偵測</li>
+            <li>FullCalendar 週日曆 Drag &amp; Drop 調課</li>
+            <li>確認排課同步鎖定借用模組時段</li>
+        </ul>
     </a>
 </section>
 {% endblock %}

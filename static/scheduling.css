@@ -1,0 +1,453 @@
+/* ========================================================
+   志願排課模組專屬樣式（與 portal.css 管院深墨藍綠主題統一）
+   ======================================================== */
+.sched-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.sched-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.sched-header h1 {
+    margin: 0 0 0.35rem;
+    font-size: clamp(1.65rem, 3.5vw, 2.25rem);
+    color: var(--ink);
+}
+
+.sched-subtitle {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+.sched-role-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.95rem;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.88rem;
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(16, 45, 59, 0.04);
+}
+
+.sched-role-tag {
+    padding: 0.12rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.sched-role-tag.is-admin {
+    background: #fff3e0;
+    color: #9c4a00;
+}
+
+.sched-role-tag.is-teacher {
+    background: #e6f4f1;
+    color: var(--accent);
+}
+
+/* Flash 與衝突提示卡片 */
+.sched-flash {
+    padding: 0.85rem 1.15rem;
+    border-radius: 0.55rem;
+    font-size: 0.93rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sched-flash-success {
+    background: #e6f4f1;
+    color: #004d40;
+    border: 1px solid #b2dfd6;
+}
+
+.sched-flash-error {
+    background: #fdecec;
+    color: #9e2525;
+    border: 1px solid #f5c2c2;
+}
+
+.sched-conflict-box {
+    background: #fff8e6;
+    color: #704900;
+    border: 1px solid #f0d58c;
+    border-left: 4px solid #c97a00;
+    padding: 1.15rem 1.3rem;
+    border-radius: 0.6rem;
+}
+
+.sched-conflict-box h3 {
+    margin: 0 0 0.4rem;
+    color: #9c5b00;
+    font-size: 1.05rem;
+}
+
+.sched-conflict-box p {
+    margin: 0 0 0.6rem;
+    font-size: 0.9rem;
+}
+
+.sched-conflict-box ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    line-height: 1.65;
+    font-size: 0.9rem;
+}
+
+/* 卡片區塊 */
+.sched-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 0.7rem;
+    padding: 1.4rem 1.5rem;
+    box-shadow: 0 2px 8px rgba(16, 45, 59, 0.04);
+}
+
+.sched-card h2 {
+    margin: 0 0 1rem;
+    color: var(--ink);
+    font-size: 1.2rem;
+}
+
+/* 登記表單 */
+.sched-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.95rem;
+    align-items: end;
+}
+
+.sched-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.sched-field input,
+.sched-field select {
+    width: 100%;
+    padding: 0.52rem 0.7rem;
+    border: 1px solid #9fb4c2;
+    border-radius: 0.4rem;
+    background: #ffffff;
+    font-size: 0.92rem;
+    color: var(--ink);
+}
+
+.sched-field input:focus,
+.sched-field select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0, 98, 81, 0.14);
+}
+
+/* 按鈕系統（與 portal.css / bookings.css 一致） */
+.sched-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.52rem 0.95rem;
+    border-radius: 0.4rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sched-btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+    width: 100%;
+}
+
+.sched-btn-primary:hover {
+    background: #004d40;
+    border-color: #004d40;
+}
+
+.sched-btn-toggle {
+    background: #ffffff;
+    color: var(--accent);
+    border-color: var(--accent);
+    border-radius: 999px;
+    padding: 0.32rem 0.85rem;
+    font-size: 0.83rem;
+}
+
+.sched-btn-toggle.active,
+.sched-btn-toggle:hover {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.sched-btn-sm {
+    padding: 0.28rem 0.65rem;
+    font-size: 0.82rem;
+    border-radius: 0.35rem;
+}
+
+.sched-btn-confirm {
+    background: #ffffff;
+    color: #198754;
+    border-color: #198754;
+}
+
+.sched-btn-confirm:hover {
+    background: #198754;
+    color: #ffffff;
+}
+
+.sched-btn-unconfirm {
+    background: #ffffff;
+    color: var(--muted);
+    border-color: #9fb4c2;
+}
+
+.sched-btn-unconfirm:hover {
+    background: #eef3f6;
+    color: var(--ink);
+}
+
+.sched-btn-edit {
+    background: #ffffff;
+    color: var(--ink);
+    border-color: #8fa6b5;
+}
+
+.sched-btn-edit:hover {
+    background: var(--ink);
+    color: #ffffff;
+    border-color: var(--ink);
+}
+
+.sched-btn-delete {
+    background: #ffffff;
+    color: #b71c1c;
+    border-color: #e0a1a1;
+}
+
+.sched-btn-delete:hover {
+    background: #b71c1c;
+    color: #ffffff;
+    border-color: #b71c1c;
+}
+
+.sched-btn-cancel {
+    background: #eef3f6;
+    color: var(--ink);
+    border-color: var(--border);
+}
+
+.sched-btn-cancel:hover {
+    background: #dce5eb;
+}
+
+/* 日曆標題與圖例 */
+.sched-cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-bottom: 1.15rem;
+}
+
+.sched-cal-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.sched-cal-title-row h2 {
+    margin: 0;
+}
+
+.sched-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 0.5rem;
+    font-size: 0.84rem;
+    color: var(--muted);
+}
+
+.sched-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.sched-dot {
+    width: 0.72rem;
+    height: 0.72rem;
+    border-radius: 2px;
+    display: inline-block;
+}
+
+.dot-pending { background: #1d5c7a; }
+.dot-confirmed { background: #198754; }
+.dot-booking { background: #f59f00; }
+.dot-conflict { background: #dc3545; }
+
+.sched-mode-badge {
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.sched-mode-badge.admin {
+    background: #e6f4f1;
+    color: #005b4b;
+    border: 1px solid #b2dfd6;
+}
+
+.sched-mode-badge.viewer {
+    background: #eef3f6;
+    color: var(--muted);
+    border: 1px solid var(--border);
+}
+
+/* FullCalendar 主題色融合 */
+#calendar {
+    min-height: 620px;
+}
+
+.fc .fc-button-primary {
+    background-color: var(--ink);
+    border-color: var(--ink);
+    font-size: 0.86rem;
+    padding: 0.35rem 0.75rem;
+}
+
+.fc .fc-button-primary:hover,
+.fc .fc-button-primary:not(:disabled):active {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
+
+.fc .fc-toolbar-title {
+    font-size: 1.15rem;
+    color: var(--ink);
+    font-weight: 800;
+}
+
+.fc .fc-col-header-cell {
+    background: #eaf2f4;
+    color: var(--ink);
+}
+
+/* 狀態徽章與表格 */
+.sched-table-section h2 {
+    margin: 0 0 0.85rem;
+    color: var(--ink);
+}
+
+.sched-row-conflict {
+    background-color: #fff6f6;
+}
+
+.sched-status {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.sched-status-conflict { background: #dc3545; }
+.sched-status-confirmed { background: #198754; }
+.sched-status-pending { background: #1d5c7a; }
+
+.sched-actions-cell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.sched-inline-form {
+    display: inline;
+    margin: 0;
+}
+
+/* Modal 彈窗 */
+.sched-modal-backdrop {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+    background: rgba(16, 45, 59, 0.55);
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.sched-modal-dialog {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    padding: 1.6rem;
+    width: 100%;
+    max-width: 28rem;
+    box-shadow: 0 16px 36px rgba(16, 45, 59, 0.22);
+}
+
+.sched-modal-dialog h3 {
+    margin: 0 0 1rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+}
+
+.sched-modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.sched-modal-time-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.sched-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+}
+
+.sched-modal-footer .sched-btn-primary {
+    width: auto;
+}
+
+@media (max-width: 48rem) {
+    .sched-card {
+        padding: 1.1rem;
+    }
+    .sched-modal-time-row {
+        grid-template-columns: 1fr;
+    }
+}

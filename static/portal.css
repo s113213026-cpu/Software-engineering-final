@@ -1641,3 +1641,287 @@ tbody tr + tr td { border-top: 1px solid var(--border); }
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ========================================================
+   首頁正式版儀表板與整合入口樣式
+   ======================================================== */
+.portal-hero {
+    background: linear-gradient(135deg, #102d3b 0%, #0d4a49 58%, #006251 100%);
+    color: #ffffff;
+    border-radius: 0.9rem;
+    padding: clamp(1.75rem, 4vw, 3rem);
+    box-shadow: 0 12px 30px rgba(16, 45, 59, 0.16);
+    margin-bottom: 1.5rem;
+}
+
+.portal-hero-body {
+    max-width: 46rem;
+}
+
+.hero-eyebrow {
+    margin: 0 0 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #9be0cf;
+}
+
+.hero-title {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.75rem, 4.2vw, 2.75rem);
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+.hero-lead {
+    margin: 0 0 1.5rem;
+    color: #dcebe9;
+    font-size: 1rem;
+    line-height: 1.7;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.hero-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1.25rem;
+    border-radius: 0.45rem;
+    font-weight: 700;
+    font-size: 0.94rem;
+    text-decoration: none;
+    transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hero-btn:hover {
+    transform: translateY(-1px);
+}
+
+.hero-btn-primary {
+    background: #ffffff;
+    color: var(--ink);
+    border: 1px solid #ffffff;
+}
+
+.hero-btn-primary:hover {
+    background: #eaf5f2;
+}
+
+.hero-btn-secondary {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.hero-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.hero-btn-ghost {
+    background: transparent;
+    color: #d7f2ec;
+    border: 1px solid rgba(215, 242, 236, 0.45);
+}
+
+.hero-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.admin-todo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    background: #fff8e6;
+    border: 1px solid #f0d58c;
+    border-left: 4px solid #c97a00;
+    border-radius: 0.6rem;
+    padding: 0.85rem 1.15rem;
+    margin-bottom: 1.5rem;
+}
+
+.admin-todo-title {
+    font-weight: 800;
+    color: #7a4b00;
+    font-size: 0.92rem;
+}
+
+.admin-todo-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-todo-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #e3c87b;
+    color: #5c3c00;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-todo-pill:hover {
+    border-color: #c97a00;
+    background: #fffdf5;
+}
+
+.admin-todo-pill.has-count {
+    background: #c97a00;
+    border-color: #c97a00;
+    color: #ffffff;
+}
+
+.admin-todo-pill.has-count strong {
+    background: rgba(255, 255, 255, 0.24);
+    padding: 0 0.4rem;
+    border-radius: 999px;
+}
+
+.portal-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-tile {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    box-shadow: 0 2px 6px rgba(16, 45, 59, 0.04);
+}
+
+.stat-num {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.15;
+}
+
+.stat-label {
+    font-size: 0.86rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.portal-section-heading {
+    margin-bottom: 1rem;
+}
+
+.portal-section-heading h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.35rem;
+}
+
+.portal-section-heading p {
+    margin: 0.3rem 0 0;
+    font-size: 0.94rem;
+}
+
+.portal-modules {
+    gap: 1.15rem;
+}
+
+.portal-module-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1.5rem;
+    border-radius: 0.7rem;
+    box-shadow: 0 3px 10px rgba(16, 45, 59, 0.05);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.portal-module-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(16, 45, 59, 0.1);
+}
+
+.module-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.2rem;
+}
+
+.module-tag {
+    display: inline-block;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.tag-public {
+    background: #e6f4f1;
+    color: #005b4b;
+}
+
+.tag-member {
+    background: #e8f1f8;
+    color: #164e73;
+}
+
+.tag-teacher {
+    background: #f0ebf8;
+    color: #4f2c82;
+}
+
+.module-arrow {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.portal-module-card h2 {
+    margin: 0;
+    color: var(--ink);
+}
+
+.portal-module-card p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.module-highlights {
+    margin: 0.5rem 0 0;
+    padding-left: 1.1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.65;
+}
+
+@media (max-width: 56rem) {
+    .portal-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .modules {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 36rem) {
+    .portal-stats {
+        grid-template-columns: 1fr;
+    }
+}

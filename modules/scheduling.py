@@ -408,7 +408,7 @@ def api_events():
         elif is_confirmed:
             bg, border = "#198754", "#146c43"
         else:
-            bg, border = "#1a73e8", "#1557b0"
+            bg, border = "#1d5c7a", "#144359"
         prefix = "[已確認] " if is_confirmed and not is_conflict else ""
         events.append({
             "id": str(c["id"]),

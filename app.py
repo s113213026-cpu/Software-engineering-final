@@ -2,7 +2,7 @@ import os
 import secrets
 from pathlib import Path
 
-from flask import Flask, render_template, request
+from flask import Flask, g, render_template, request
 
 import auth
 import db
@@ -35,7 +35,35 @@ def create_app(config=None):
 
     @app.get("/")
     def home():
-        return render_template("home.html")
+        conn = db.get_db()
+        stats = {
+            "active_rooms": conn.execute(
+                "SELECT COUNT(*) FROM rooms WHERE is_active = 1"
+            ).fetchone()[0],
+            "pano_rooms": conn.execute(
+                "SELECT COUNT(*) FROM rooms WHERE is_active = 1 AND panorama_url IS NOT NULL AND panorama_url != ''"
+            ).fetchone()[0],
+            "approved_bookings": conn.execute(
+                "SELECT COUNT(*) FROM bookings WHERE status = '已核准'"
+            ).fetchone()[0],
+            "confirmed_courses": conn.execute(
+                "SELECT COUNT(*) FROM course_preferences WHERE status = '已確認'"
+            ).fetchone()[0],
+        }
+        admin_alerts = None
+        if g.user and g.user["role"] == "admin":
+            admin_alerts = {
+                "pending_users": conn.execute(
+                    "SELECT COUNT(*) FROM users WHERE status = 'pending'"
+                ).fetchone()[0],
+                "pending_bookings": conn.execute(
+                    "SELECT COUNT(*) FROM bookings WHERE status = '待審核'"
+                ).fetchone()[0],
+                "unreturned_bookings": conn.execute(
+                    "SELECT COUNT(*) FROM bookings WHERE status = '已核准' AND is_picked_up = 1 AND is_returned = 0"
+                ).fetchone()[0],
+            }
+        return render_template("home.html", stats=stats, admin_alerts=admin_alerts)
 
     return app
 
