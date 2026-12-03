@@ -1,8 +1,51 @@
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for, abort, jsonify
-from auth import login_required
+import secrets
+from datetime import date
+
+from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for, abort, jsonify
+from auth import admin_required, teacher_required
 from db import get_db
 
 bp = Blueprint("scheduling", __name__, url_prefix="/scheduling")
+
+
+def get_approved_bookings(db):
+    """取得所有已核准的空間借用紀錄（供排課衝突偵測與週日曆整合顯示）。"""
+    return db.execute(
+        """SELECT b.id, b.room_id, b.booking_date, b.starts_at, b.ends_at,
+                  r.code AS room_code, u.name AS applicant_name
+           FROM bookings b
+           JOIN rooms r ON r.id = b.room_id
+           JOIN users u ON u.id = b.user_id
+           WHERE b.status = '已核准'
+           ORDER BY b.starts_at"""
+    ).fetchall()
+
+
+def extract_time_part(value):
+    """從 'YYYY-MM-DD HH:MM' 或 'HH:MM' 取出 'HH:MM'。"""
+    if not value:
+        return ""
+    text = value.strip()
+    if " " in text:
+        text = text.split(" ", 1)[1]
+    elif "T" in text:
+        text = text.split("T", 1)[1]
+    return text[:5]
+
+
+@bp.before_request
+def verify_scheduling_csrf():
+    if request.method == "POST":
+        expected = session.get("csrf_token")
+        received = (
+            request.headers.get("X-CSRF-Token", "")
+            if request.is_json
+            else request.form.get("csrf_token", "")
+        )
+        if not expected or not secrets.compare_digest(expected.encode(), received.encode()):
+            if request.is_json:
+                return jsonify({"success": False, "message": "CSRF 驗證失敗，請重新整理頁面後再試。"}), 400
+            abort(400)
 
 
 def time_to_minutes(time_str):
@@ -55,11 +98,12 @@ def validate_course_schedule(starts_at, ends_at):
     return True, ""
 
 
-def detect_conflicts(courses):
+def detect_conflicts(courses, approved_bookings=None):
     """
     精確檢查課程清單中是否有時間衝突：
     1. 同一間教室在同一星期時段重疊 (教室衝突)
     2. 同一位老師在同一星期時段重疊 (教師衝堂)
+    3. 同一間教室在該星期時段已有核准的空間借用 (空間已借用衝突)
     
     使用轉成分鐘整數的重疊公式：max(start1, start2) < min(end1, end2)
     邊界案例測試結果：
@@ -116,11 +160,40 @@ def detect_conflicts(courses):
                         "desc": f"週{c1['day_of_week']} [{c1['teacher_name']}] 老師撞期：{c1['course_name']} ({c1['starts_at']}-{c1['ends_at']}) 與 {c2['course_name']} ({c2['starts_at']}-{c2['ends_at']})"
                     })
 
+    # 衝突 3: 檢查是否與已核准的空間借用撞期（借用影響排課）
+    if approved_bookings:
+        for b in approved_bookings:
+            try:
+                b_dow = date.fromisoformat(b["booking_date"]).isoweekday()
+            except (ValueError, TypeError):
+                continue
+            b_start_str = extract_time_part(b["starts_at"])
+            b_end_str = extract_time_part(b["ends_at"])
+            b_start_m = time_to_minutes(b_start_str)
+            b_end_m = time_to_minutes(b_end_str)
+            if b_start_m is None or b_end_m is None:
+                continue
+
+            for p in parsed:
+                c = p["course"]
+                if not c["room_id"] or c["room_id"] != b["room_id"]:
+                    continue
+                if c["day_of_week"] != b_dow:
+                    continue
+                if p["start_m"] is None or p["end_m"] is None:
+                    continue
+                if max(p["start_m"], b_start_m) < min(p["end_m"], b_end_m):
+                    conflict_ids.add(c["id"])
+                    conflict_details.append({
+                        "type": "空間已借用衝突",
+                        "desc": f"週{c['day_of_week']} [{c['room_code']}] 已有核准借用 ({b['booking_date']} {b_start_str}-{b_end_str}，借用人：{b['applicant_name']})，與課程 {c['course_name']} ({c['starts_at']}-{c['ends_at']}) 撞期"
+                    })
+
     return conflict_ids, conflict_details
 
 
 @bp.get("/")
-@login_required
+@teacher_required
 def index():
     db = get_db()
     is_admin = (g.user["role"] == "admin")
@@ -140,7 +213,8 @@ def index():
            ORDER BY c.day_of_week, c.starts_at"""
     ).fetchall()
 
-    conflict_ids, conflict_details = detect_conflicts(all_courses)
+    approved_bookings = get_approved_bookings(db)
+    conflict_ids, conflict_details = detect_conflicts(all_courses, approved_bookings)
 
     # 管理員看全部，老師只看自己的課
     if is_admin:
@@ -160,7 +234,7 @@ def index():
 
 
 @bp.post("/add")
-@login_required
+@teacher_required
 def add_course():
     db = get_db()
     course_name = request.form.get("course_name", "").strip()
@@ -198,7 +272,7 @@ def add_course():
 
 
 @bp.post("/edit/<int:course_id>")
-@login_required
+@teacher_required
 def edit_course(course_id):
     db = get_db()
     course = db.execute("SELECT user_id FROM course_preferences WHERE id = ?", (course_id,)).fetchone()
@@ -246,7 +320,7 @@ def edit_course(course_id):
 
 
 @bp.post("/delete/<int:course_id>")
-@login_required
+@teacher_required
 def delete_course(course_id):
     db = get_db()
     course = db.execute("SELECT user_id FROM course_preferences WHERE id = ?", (course_id,)).fetchone()
@@ -263,13 +337,58 @@ def delete_course(course_id):
     return redirect(url_for("scheduling.index"))
 
 
-# 取得日曆事件 API (供 FullCalendar 載入排課事件)
+@bp.post("/status/<int:course_id>")
+@admin_required
+def toggle_status(course_id):
+    """管理員確認排課或退回待確認（已確認排課將同步鎖定空間借用模組時段）。"""
+    db = get_db()
+    course = db.execute(
+        "SELECT id, status, room_id FROM course_preferences WHERE id = ?", (course_id,)
+    ).fetchone()
+    if not course:
+        abort(404)
+
+    if course["status"] == "已確認":
+        with db:
+            db.execute(
+                "UPDATE course_preferences SET status = '待確認' WHERE id = ?", (course_id,)
+            )
+        flash("已將該課程改回「待確認」狀態。", "success")
+        return redirect(url_for("scheduling.index"))
+
+    # 確認排課前檢查是否仍有衝堂或空間已借用衝突
+    all_courses = db.execute(
+        """SELECT c.id, c.user_id, c.room_id, c.course_name,
+                  c.day_of_week, c.starts_at, c.ends_at,
+                  r.code AS room_code, u.name AS teacher_name
+           FROM course_preferences c
+           LEFT JOIN rooms r ON r.id = c.room_id
+           LEFT JOIN users u ON u.id = c.user_id"""
+    ).fetchall()
+    approved_bookings = get_approved_bookings(db)
+    conflict_ids, _ = detect_conflicts(all_courses, approved_bookings)
+    if course_id in conflict_ids:
+        flash("無法確認排課：該課程目前有教室、教師衝堂，或與已核准空間借用撞期，請先調整。", "error")
+        return redirect(url_for("scheduling.index"))
+
+    with db:
+        db.execute(
+            "UPDATE course_preferences SET status = '已確認' WHERE id = ?", (course_id,)
+        )
+    if course["room_id"]:
+        flash("已確認排課！空間預約借用系統將同步鎖定該教室的排課時段。", "success")
+    else:
+        flash("已確認排課！（此課程尚未指定教室，若需鎖定借用時段請先編輯指派教室）", "success")
+    return redirect(url_for("scheduling.index"))
+
+
+# 取得日曆事件 API (供 FullCalendar 載入排課事件與已核准空間借用)
 @bp.get("/api/events")
-@login_required
+@teacher_required
 def api_events():
     db = get_db()
     all_courses = db.execute(
-        """SELECT c.id, c.user_id, c.room_id, c.course_name, 
+        """SELECT c.id, c.user_id, c.room_id, c.course_name, c.status,
                   c.day_of_week, c.starts_at, c.ends_at,
                   r.code AS room_code, u.name AS teacher_name
            FROM course_preferences c
@@ -277,30 +396,54 @@ def api_events():
            LEFT JOIN users u ON u.id = c.user_id"""
     ).fetchall()
 
-    conflict_ids, _ = detect_conflicts(all_courses)
+    approved_bookings = get_approved_bookings(db)
+    conflict_ids, _ = detect_conflicts(all_courses, approved_bookings)
 
     events = []
     for c in all_courses:
         is_conflict = c["id"] in conflict_ids
+        is_confirmed = c["status"] == "已確認"
+        if is_conflict:
+            bg, border = "#dc3545", "#b02a37"
+        elif is_confirmed:
+            bg, border = "#198754", "#146c43"
+        else:
+            bg, border = "#1a73e8", "#1557b0"
+        prefix = "[已確認] " if is_confirmed and not is_conflict else ""
         events.append({
             "id": str(c["id"]),
-            "title": f"{c['course_name']} ({c['teacher_name']} - {c['room_code'] or '未排教室'})",
+            "title": f"{prefix}{c['course_name']} ({c['teacher_name']} - {c['room_code'] or '未排教室'})",
             # FullCalendar 的 daysOfWeek: 0為週日, 1為週一, ..., 5為週五, 6為週六
             "daysOfWeek": [c["day_of_week"] % 7],
             "startTime": c["starts_at"],
             "endTime": c["ends_at"],
-            # 衝突課程以紅色呈現，正常課程以深藍色呈現
-            "backgroundColor": "#dc3545" if is_conflict else "#1a73e8",
-            "borderColor": "#b02a37" if is_conflict else "#1557b0",
+            "backgroundColor": bg,
+            "borderColor": border,
             "textColor": "#ffffff",
         })
+
+    # 同步顯示已核准的空間借用（橘黃色，不可拖曳），方便管理員排課避開
+    for b in approved_bookings:
+        b_start_str = extract_time_part(b["starts_at"])
+        b_end_str = extract_time_part(b["ends_at"])
+        if b["booking_date"] and b_start_str and b_end_str:
+            events.append({
+                "id": f"booking-{b['id']}",
+                "title": f"[已核准借用] {b['room_code']} ({b['applicant_name']})",
+                "start": f"{b['booking_date']}T{b_start_str}:00",
+                "end": f"{b['booking_date']}T{b_end_str}:00",
+                "editable": False,
+                "backgroundColor": "#f59f00",
+                "borderColor": "#e67700",
+                "textColor": "#212529",
+            })
 
     return jsonify(events)
 
 
 # 管理員滑鼠 Drag & Drop 拖曳調課更新 API
 @bp.post("/api/update_time")
-@login_required
+@teacher_required
 def api_update_time():
     if g.user["role"] != "admin":
         return jsonify({"success": False, "message": "僅管理員具備拖曳排課權限"}), 403
@@ -328,4 +471,22 @@ def api_update_time():
             (day_of_week, starts_at, ends_at, course_id),
         )
 
-    return jsonify({"success": True})
+    # 拖曳更新後立即重算衝堂與空間已借用衝突，回傳即時警示
+    all_courses = db.execute(
+        """SELECT c.id, c.user_id, c.room_id, c.course_name,
+                  c.day_of_week, c.starts_at, c.ends_at,
+                  r.code AS room_code, u.name AS teacher_name
+           FROM course_preferences c
+           LEFT JOIN rooms r ON r.id = c.room_id
+           LEFT JOIN users u ON u.id = c.user_id"""
+    ).fetchall()
+    approved_bookings = get_approved_bookings(db)
+    conflict_ids, _ = detect_conflicts(all_courses, approved_bookings)
+    warning = ""
+    try:
+        if int(course_id) in conflict_ids:
+            warning = "⚠️ 注意：調整後的時段與其他課程或已核准的空間借用產生衝突，已列入上方衝突清單！"
+    except (ValueError, TypeError):
+        pass
+
+    return jsonify({"success": True, "warning": warning})

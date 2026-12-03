@@ -1,9 +1,10 @@
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from auth import admin_required
+from auth import admin_required, verify_form_token
 from db import get_db
 
 bp = Blueprint("spaces", __name__, url_prefix="/spaces")
+bp.before_request(verify_form_token)
 
 
 @bp.get("/")

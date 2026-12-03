@@ -116,7 +116,9 @@
                     📅 包含週末 (六/日)：關閉中
                 </button>
                 <div style="margin-top: 0.4rem; font-size: 0.85rem; color: #5f6368;">
-                    <span style="display: inline-block; width: 12px; height: 12px; background: #1a73e8; border-radius: 2px; vertical-align: middle; margin-right: 4px;"></span>正常時段
+                    <span style="display: inline-block; width: 12px; height: 12px; background: #1a73e8; border-radius: 2px; vertical-align: middle; margin-right: 4px;"></span>排課志願（待確認）
+                    <span style="display: inline-block; width: 12px; height: 12px; background: #198754; border-radius: 2px; vertical-align: middle; margin-left: 12px; margin-right: 4px;"></span>已確認排課（同步鎖定教室借用）
+                    <span style="display: inline-block; width: 12px; height: 12px; background: #f59f00; border-radius: 2px; vertical-align: middle; margin-left: 12px; margin-right: 4px;"></span>已核准空間借用
                     <span style="display: inline-block; width: 12px; height: 12px; background: #dc3545; border-radius: 2px; vertical-align: middle; margin-left: 12px; margin-right: 4px;"></span>衝突衝堂時段
                 </div>
             </div>
@@ -157,8 +159,10 @@
                     <td style="padding: 0.75rem;">
                         {% if course.id in conflict_ids %}
                         <span style="background: #dc3545; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">衝堂衝突</span>
+                        {% elif course.status == '已確認' %}
+                        <span style="background: #198754; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">已確認</span>
                         {% else %}
-                        <span style="background: #28a745; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem;">正常</span>
+                        <span style="background: #1a73e8; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem;">待確認</span>
                         {% endif %}
                     </td>
                     <td style="padding: 0.75rem;"><strong>{{ course.teacher_name }}</strong></td>
@@ -167,6 +171,21 @@
                     <td style="padding: 0.75rem;">{{ course.starts_at }} ~ {{ course.ends_at }}</td>
                     <td style="padding: 0.75rem;">{{ course.room_code or '尚未指定' }}</td>
                     <td style="padding: 0.75rem; white-space: nowrap;">
+                        {% if is_admin %}
+                        <form action="{{ url_for('scheduling.toggle_status', course_id=course.id) }}" method="post" style="display: inline; margin-right: 4px;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% if course.status == '已確認' %}
+                            <button type="submit" style="color: #6c757d; background: #fff; border: 1px solid #6c757d; border-radius: 4px; padding: 3px 8px; cursor: pointer; font-size: 0.85rem;">
+                                ↩️ 取消確認
+                            </button>
+                            {% else %}
+                            <button type="submit" style="color: #198754; background: #fff; border: 1px solid #198754; border-radius: 4px; padding: 3px 8px; cursor: pointer; font-size: 0.85rem;">
+                                ✅ 確認排課
+                            </button>
+                            {% endif %}
+                        </form>
+                        {% endif %}
+
                         <button type="button" 
                                 onclick="openEditModal('{{ course.id }}', '{{ course.course_name|escape }}', '{{ course.day_of_week }}', '{{ course.starts_at }}', '{{ course.ends_at }}', '{{ course.room_id or '' }}', '{{ course.user_id }}')" 
                                 style="color: #1a73e8; background: #fff; border: 1px solid #1a73e8; border-radius: 4px; padding: 3px 8px; cursor: pointer; font-size: 0.85rem; margin-right: 4px;">
@@ -360,6 +379,7 @@ document.addEventListener('DOMContentLoaded', function() {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
+                "X-CSRF-Token": "{{ csrf_token() }}"
             },
             body: JSON.stringify({
                 course_id: event.id,
@@ -371,6 +391,9 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
+                if (data.warning) {
+                    alert(data.warning);
+                }
                 window.location.reload();
             } else {
                 alert("調整失敗：" + data.message);
