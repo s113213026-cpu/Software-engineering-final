@@ -2,9 +2,9 @@
 {% block title %}{{ room.code }} {{ room.name }}｜空間詳細規格與 360 全景{% endblock %}
 
 {% block head %}
-<!-- Pannellum 360 全景播放器 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
-<script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+<!-- Pannellum 360 全景播放器 (本機靜態資源，無須依賴外部 CDN) -->
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/pannellum/pannellum.css') }}"/>
+<script src="{{ url_for('static', filename='vendor/pannellum/pannellum.js') }}"></script>
 {% endblock %}
 
 {% block content %}
@@ -49,13 +49,15 @@
             {% if room.panorama_url %}
             <!-- 已設定 360 全景照片：啟用 Pannellum 互動播放器 -->
             <div class="panorama-wrapper">
-                <div id="panorama-viewer" class="panorama-viewer-container"></div>
-                <div class="panorama-toolbar">
-                    <span>💡 <strong>操作說明：</strong>按住滑鼠左鍵可 360 度任意環顧視角，滾動滾輪可拉近/拉遠，支援右下角全螢幕檢視。</span>
-                </div>
+                <div id="panorama-viewer" class="panorama-viewer-container" style="width: 100%; height: 440px; min-height: 440px; position: relative;"></div>
             </div>
             <script>
                 document.addEventListener("DOMContentLoaded", function () {
+                    var viewerEl = document.getElementById('panorama-viewer');
+                    if (typeof pannellum === 'undefined') {
+                        viewerEl.innerHTML = '<div style="color:#fff;padding:2rem;text-align:center;">360 播放器載入失敗，請重新整理頁面。</div>';
+                        return;
+                    }
                     pannellum.viewer('panorama-viewer', {
                         "type": "equirectangular",
                         "panorama": "{{ room.panorama_url }}",
@@ -97,7 +99,7 @@
 
             <!-- 點擊示範後切換之容器 -->
             <div id="demo-panorama-wrapper" style="display: none;" class="panorama-wrapper">
-                <div id="demo-panorama-viewer" class="panorama-viewer-container"></div>
+                <div id="demo-panorama-viewer" class="panorama-viewer-container" style="width: 100%; height: 440px; min-height: 440px; position: relative;"></div>
                 <div class="panorama-toolbar">
                     <span>💡 <strong>示範全景：</strong>此為 Pannellum 360 度全景互動展示效果，支援拖曳旋轉與滾輪縮放。</span>
                 </div>
