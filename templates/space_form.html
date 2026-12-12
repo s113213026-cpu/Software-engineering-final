@@ -12,7 +12,7 @@
 
 <section class="admin-form-panel">
     <div class="form-header">
-        <h1>{% if action == 'add' %}➕ 新增管院空間教室{% else %}✏️ 編輯教室資料：{{ room.code }} {{ room.name }}{% endif %}</h1>
+        <h1>{% if action == 'add' %}新增管院空間教室{% else %}編輯教室資料：{{ room.code }} {{ room.name }}{% endif %}</h1>
         <p class="muted">填寫教室硬體規格，並可隨時設定 360 全景相片網址與平面圖座標。</p>
     </div>
 
@@ -85,22 +85,22 @@
             <legend>2. 360° 全景照片與平面圖座標設定</legend>
 
             <label>
-                🌐 360 全景照片連結 / 檔案路徑（Pannellum）
-                <input type="text" name="panorama_url" value="{{ room.panorama_url if room else '' }}" placeholder="如：https://pannellum.org/images/cerro-toco-0.jpg 或 /static/images/rooms/r268_pano.jpg">
+                360 全景照片連結 / 檔案路徑（Pannellum）
+                <input type="text" name="panorama_url" value="{{ room.panorama_url if room else '' }}" placeholder="如：/static/images/pano_sample.jpg">
                 <span class="field-hint">
-                    💡 <strong>預留欄位說明：</strong>老師發放照片後，直接貼上照片網址即可上線。若尚未提供請先留空，前台會自動以優雅佔位畫面呈現。
+                    <strong>預留欄位說明：</strong>老師發放照片後，直接貼上照片網址即可上線。若尚未提供請先留空，前台會自動以佔位畫面呈現。
                 </span>
             </label>
 
             <div class="form-grid-2" style="margin-top: 0.8rem;">
                 <label>
-                    📍 平面圖 X 坐標百分比 (0.0 ~ 100.0)
+                    平面圖 X 坐標百分比 (0.0 ~ 100.0)
                     <input type="number" step="0.1" name="floor_plan_x" value="{{ room.floor_plan_x if room else 50.0 }}" min="0" max="100">
                     <span class="field-hint">教室在平面圖上的水平位置（0 為最左，100 為最右）</span>
                 </label>
 
                 <label>
-                    📍 平面圖 Y 坐標百分比 (0.0 ~ 100.0)
+                    平面圖 Y 坐標百分比 (0.0 ~ 100.0)
                     <input type="number" step="0.1" name="floor_plan_y" value="{{ room.floor_plan_y if room else 50.0 }}" min="0" max="100">
                     <span class="field-hint">教室在平面圖上的垂直位置（0 為最上，100 為最下）</span>
                 </label>

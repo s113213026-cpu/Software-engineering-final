@@ -27,13 +27,13 @@
                     <div class="header-badges">
                         <span class="badge floor-badge">{{ room.floor }}</span>
                         <span class="badge type-badge">{{ room.room_type }}</span>
-                        <span class="badge capacity-badge">👥 容納 {{ room.capacity }} 人</span>
+                        <span class="badge capacity-badge">容納 {{ room.capacity }} 人</span>
                     </div>
                     <h1 class="detail-title"><span class="highlight-code">{{ room.code }}</span> {{ room.name }}</h1>
                 </div>
                 {% if g.user and g.user.role == 'admin' %}
                 <a href="{{ url_for('spaces.admin_edit', room_id=room.id) }}" class="btn-admin-edit-room">
-                    ⚙️ 編輯此教室資料
+                    編輯此教室資料
                 </a>
                 {% endif %}
             </div>
@@ -42,7 +42,10 @@
         <!-- 360 全景照片瀏覽區 -->
         <section class="panorama-section" aria-label="360 全景照片瀏覽">
             <div class="section-title-row">
-                <h2>🌐 360° 實景環顧導覽</h2>
+                <h2>
+                    <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    360° 實景環顧導覽
+                </h2>
                 <span class="status-indicator available">● 實景檢視</span>
             </div>
 
@@ -126,7 +129,7 @@
 
         <!-- 空間介紹與詳細說明 -->
         <section class="detail-section">
-            <h2>📝 空間說明與借用規範</h2>
+            <h2>空間說明與借用規範</h2>
             <div class="desc-content">
                 {{ room.description or '國立暨南國際大學管理學院專業教學空間，提供學術研究、專題演講、師生課程及學生活動借用。' }}
             </div>
@@ -134,7 +137,7 @@
 
         <!-- 設備清單規格 -->
         <section class="detail-section">
-            <h2>🛠️ 硬體配備與設施清單</h2>
+            <h2>硬體配備與設施清單</h2>
             <div class="equipment-grid">
                 {% if room.equipment %}
                     {% for item in room.equipment.split('、') %}
@@ -197,14 +200,15 @@
             </dl>
             <div style="margin-top: 1.1rem; padding-top: 0.9rem; border-top: 1px dashed var(--border);">
                 <a href="{{ url_for('spaces.floor_map', floor=room.floor, highlight=room.id) }}" class="btn-view-on-map">
-                    📍 在管院平面圖上標示位置
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    在管院平面圖上標示位置
                 </a>
             </div>
         </div>
 
         <!-- 近期核准借用狀況（展現整合能力） -->
         <div class="sidebar-card">
-            <h3>📅 近期已核准借用時段</h3>
+            <h3>近期已核准借用時段</h3>
             {% if upcoming_bookings %}
             <ul class="booking-schedule-list">
                 {% for b in upcoming_bookings %}

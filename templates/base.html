@@ -10,7 +10,23 @@
 <body>
     <header class="site-header">
         <div class="container header-content">
-            <a class="brand" href="{{ url_for('home') }}">管院資源入口</a>
+            <a class="brand" href="{{ url_for('home') }}">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- 極簡穿山甲品牌徽章 -->
+                        <path d="M7 23 C6 15, 13 10, 20 11 C26 11.5, 29 16, 30 22 L34 24 C32 26, 28 26, 25 25 L24 28 L20 28 L20 25 C17 25.5, 14 25.5, 11 25 L10 28 L7 28 Z"/>
+                        <path d="M7 23 C4 23, 2 21, 2 19 C3.5 17.5, 6 17, 8 17.5"/>
+                        <circle cx="5.2" cy="19.5" r="0.8" fill="currentColor" stroke="none"/>
+                        <path d="M13 14 Q15 17 13 20"/>
+                        <path d="M18 13 Q20 17 18 21"/>
+                        <path d="M23 14 Q25 18 23 21"/>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <span>管院資源入口</span>
+                    <span class="brand-sub">NCNU MANAGEMENT</span>
+                </span>
+            </a>
             <nav aria-label="模組導覽">
                 <a href="{{ url_for('spaces.index') }}" {% if request.endpoint == 'spaces.index' %}aria-current="page"{% endif %}>空間查詢</a>
                 <a href="{{ url_for('spaces.floor_map') }}" {% if request.endpoint == 'spaces.floor_map' %}aria-current="page"{% endif %}>管院平面圖</a>
@@ -24,14 +40,14 @@
             {% if g.user %}
             <form class="session" method="post" action="{{ url_for('auth.logout') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                <span style="display: inline-flex; align-items: center; gap: 0.4rem;">
                     <strong>{{ g.user.name or g.user.username }}</strong>
                     {% if g.user.role == 'admin' %}
-                    <small style="background: #ffb74d; color: #3e2723; padding: 0.1rem 0.4rem; border-radius: 3px; font-weight: 700;">管理員</small>
+                    <small style="background: #f3dcc4; color: #753f1e; padding: 0.12rem 0.48rem; border-radius: 999px; font-weight: 700;">管理員</small>
                     {% elif g.user.role == 'teacher' %}
-                    <small style="background: #b39ddb; color: #311b92; padding: 0.1rem 0.4rem; border-radius: 3px; font-weight: 700;">教師</small>
+                    <small style="background: #e9dfd5; color: #574134; padding: 0.12rem 0.48rem; border-radius: 999px; font-weight: 700;">教師</small>
                     {% else %}
-                    <small style="background: #a5d6a7; color: #1b5e20; padding: 0.1rem 0.4rem; border-radius: 3px; font-weight: 700;">學生</small>
+                    <small style="background: #e6ecd9; color: #465d33; padding: 0.12rem 0.48rem; border-radius: 999px; font-weight: 700;">學生</small>
                     {% endif %}
                 </span>
                 <button class="outline" type="submit">登出</button>
@@ -39,7 +55,7 @@
             {% else %}
             <div style="display: flex; gap: 0.5rem; align-items: center;">
                 <a class="outline" href="{{ url_for('auth.login') }}">登入</a>
-                <a class="outline" href="{{ url_for('auth.register') }}" style="background: #00796b; border-color: #00796b;">註冊</a>
+                <a class="outline outline-register" href="{{ url_for('auth.register') }}">註冊</a>
             </div>
             {% endif %}
         </div>

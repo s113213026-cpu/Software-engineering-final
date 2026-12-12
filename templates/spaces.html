@@ -11,11 +11,13 @@
     <div class="header-action-group">
         {% if g.user and g.user.role == 'admin' %}
         <a href="{{ url_for('spaces.admin_list') }}" class="btn-admin-manage">
-            ⚙️ 進入教室維護後台
+            <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            進入教室維護後台
         </a>
         {% endif %}
         <a href="{{ url_for('spaces.floor_map') }}" class="btn-map-shortcut">
-            🗺️ 管院大樓平面圖導覽
+            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+            管院大樓平面圖導覽
         </a>
     </div>
 </div>
@@ -135,7 +137,7 @@
                     <td><span class="status-indicator available">● 開放借用</span></td>
                     <td>
                         <div style="display: flex; gap: 0.35rem;">
-                            <a href="{{ url_for('spaces.floor_map', floor=r.floor, highlight=r.id) }}" class="btn-inline-map" title="在平面圖上查看">📍 地圖</a>
+                            <a href="{{ url_for('spaces.floor_map', floor=r.floor, highlight=r.id) }}" class="btn-inline-map" title="在平面圖上查看">地圖</a>
                             <a href="{{ url_for('spaces.detail', room_id=r.id) }}" class="btn-inline-detail">360 詳情</a>
                             <a href="{{ url_for('bookings.index', room_id=r.id) }}" class="btn-inline-book">預約</a>
                         </div>
@@ -163,7 +165,10 @@
                     <a href="{{ url_for('spaces.detail', room_id=r.id) }}" class="room-title-link">{{ r.name }}</a>
                 </h2>
                 <div class="room-meta">
-                    <span class="capacity-tag">👥 容納人數：<strong>{{ r.capacity }} 人</strong></span>
+                    <span class="capacity-tag">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        容納人數：<strong>{{ r.capacity }} 人</strong>
+                    </span>
                 </div>
 
                 <p class="room-desc">
@@ -190,7 +195,10 @@
 
             <div class="room-card-footer">
                 <div style="display: flex; gap: 0.4rem; align-items: center;">
-                    <a href="{{ url_for('spaces.floor_map', floor=r.floor, highlight=r.id) }}" class="btn-card-map" title="在平面圖上標示位置">📍 位置</a>
+                    <a href="{{ url_for('spaces.floor_map', floor=r.floor, highlight=r.id) }}" class="btn-card-map" title="在平面圖上標示位置">
+                        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        位置
+                    </a>
                     <a href="{{ url_for('spaces.detail', room_id=r.id) }}" class="btn-detail">規格 / 360°</a>
                 </div>
                 <a href="{{ url_for('bookings.index', room_id=r.id) }}" class="btn-book">立即借用</a>
@@ -203,7 +211,9 @@
 {% else %}
     <!-- 無符合資料之空狀態 -->
     <div class="empty-state">
-        <div class="empty-icon">🔍</div>
+        <div class="empty-icon">
+            <svg class="ui-icon" style="width: 2.6rem; height: 2.6rem; color: var(--muted);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
         <h3>查無符合條件的管院空間</h3>
         <p class="muted">找不到符合篩選條件「{{ q }}」的教室，請嘗試縮小關鍵字範圍或重設篩選。</p>
         <a href="{{ url_for('spaces.index') }}" class="btn-primary" style="margin-top: 1rem; display: inline-block;">重設所有條件</a>

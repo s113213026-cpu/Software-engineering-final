@@ -451,3 +451,14 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* 暖奶茶色系卡片與按鈕統一 */
+.sched-card,
+.sched-role-pill {
+    background: var(--bg-cream, #fffdf9);
+    border-color: var(--border, #e3d4c3);
+}
+.sched-role-tag.is-teacher {
+    background: #f3e5d6;
+    color: var(--accent);
+}

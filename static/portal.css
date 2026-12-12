@@ -1,85 +1,191 @@
 :root {
     color-scheme: light;
     font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-    line-height: 1.6;
-    color: #152a36;
-    background: #f4f7fa;
-    --ink: #102d3b;
-    --accent: #006251;
-    --muted: #526570;
-    --border: #d5dfe5;
+    line-height: 1.65;
+    color: #3b2b23;
+    background-color: #f5ece2;
+    --bg-milk-tea: #f5ece2;
+    --bg-cream: #fffdf9;
+    --bg-latte: #efe3d5;
+    --ink: #3b2b23;
+    --accent: #9e5e3b;
+    --accent-hover: #7e482b;
+    --muted: #7a6659;
+    --border: #e3d4c3;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
+body {
+    margin: 0;
+    color: var(--ink);
+    background-color: var(--bg-milk-tea);
+    background-image: url('/static/images/pangolin-bg.svg');
+    background-repeat: repeat;
+    background-size: 240px 240px;
+}
 a { color: inherit; }
 button, input { font: inherit; }
-:focus-visible { outline: 3px solid #b66a1c; outline-offset: 4px; }
+:focus-visible { outline: 3px solid #c27d48; outline-offset: 3px; }
 
 .container {
-    width: min(100% - 2rem, 67rem);
+    width: min(100% - 2rem, 68rem);
     margin-inline: auto;
 }
 
-.site-header { background: var(--ink); color: #fff; }
+/* 設計工作室風格頂部導覽列 (暖奶霜白 + 細緻底線 + 穿山甲識別) */
+.site-header {
+    background: rgba(255, 251, 245, 0.94);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
 .header-content, nav, .session {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.8rem 1.5rem;
+    gap: 0.75rem 1.5rem;
 }
-.header-content { min-height: 4.5rem; padding-block: 0.75rem; }
-.brand { font-size: 1.2rem; font-weight: 750; margin-right: auto; text-decoration: none; }
-nav a { color: #e0edf2; font-size: 0.95rem; text-decoration: none; }
-nav a:hover, nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.35rem; }
+.header-content { min-height: 4.6rem; padding-block: 0.7rem; }
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    margin-right: auto;
+    text-decoration: none;
+    color: var(--ink);
+}
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 0.65rem;
+    background: var(--bg-latte);
+    border: 1px solid #dcc7b0;
+    color: var(--accent);
+    flex-shrink: 0;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+.brand:hover .brand-mark {
+    transform: rotate(-4deg) scale(1.04);
+    background: #e7d4be;
+}
+.brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+.brand-sub {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+nav a {
+    color: #5c493e;
+    font-size: 0.94rem;
+    font-weight: 650;
+    text-decoration: none;
+    padding-block: 0.25rem;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+nav a:hover {
+    color: var(--accent);
+}
+nav a[aria-current="page"] {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
 .session { gap: 0.75rem; }
 
 .outline, button {
     display: inline-block;
-    padding: 0.35rem 0.9rem;
-    border-radius: 0.4rem;
+    padding: 0.38rem 0.95rem;
+    border-radius: 0.45rem;
     font-weight: 650;
     text-decoration: none;
     cursor: pointer;
 }
-.outline { color: #fff; border: 1px solid #8da6b2; background: transparent; }
-.outline:hover { background: #214757; }
+.outline {
+    color: var(--ink);
+    border: 1px solid #cbb7a2;
+    background: #fffdf9;
+    font-size: 0.88rem;
+    transition: all 0.15s ease;
+}
+.outline:hover {
+    background: var(--bg-latte);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.outline-register {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fffdf9;
+}
+.outline-register:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #fffdf9;
+}
 .login-form button { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
-.login-form button:hover { background: #004d40; }
+.login-form button:hover { background: var(--accent-hover); }
 
-main { padding-block: clamp(2.5rem, 8vw, 5rem); }
-h1 { margin: 0 0 1rem; font-size: clamp(1.9rem, 5vw, 3.5rem); line-height: 1.22; }
-h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-.eyebrow { color: var(--accent); font-weight: 700; margin: 0 0 0.5rem; }
+main { padding-block: clamp(2rem, 6vw, 3.75rem); }
+h1 { margin: 0 0 1rem; font-size: clamp(1.85rem, 4.5vw, 3rem); line-height: 1.24; color: var(--ink); }
+h2 { font-size: 1.25rem; margin: 0 0 0.5rem; color: var(--ink); }
+.eyebrow { color: var(--accent); font-weight: 700; margin: 0 0 0.45rem; letter-spacing: 0.04em; }
 .intro { margin-bottom: 2.25rem; }
 .muted, .module p { color: var(--muted); margin-top: 0.5rem; }
 .modules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .module {
-    background: white;
+    background: var(--bg-cream);
     border: 1px solid var(--border);
     border-top: 4px solid var(--accent);
-    border-radius: 0.55rem;
+    border-radius: 0.65rem;
     padding: 1.35rem;
     text-decoration: none;
 }
 .module:hover { border-color: var(--accent); }
-.module:hover h2 { text-decoration: underline; text-underline-offset: 0.28rem; }
+.module:hover h2 { color: var(--accent); }
 .module p { margin-bottom: 0; }
 
-.table-wrap, .empty, .login-panel { background: white; border: 1px solid var(--border); border-radius: 0.55rem; }
+.table-wrap, .empty, .login-panel { background: var(--bg-cream); border: 1px solid var(--border); border-radius: 0.65rem; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.85rem 1rem; white-space: nowrap; }
-th { background: #eaf2f4; }
+th { background: var(--bg-latte); color: var(--ink); }
 tbody tr + tr td { border-top: 1px solid var(--border); }
 .empty { color: var(--muted); padding: 1rem; }
 .login-panel { max-width: 27rem; margin-inline: auto; padding: clamp(1rem, 4vw, 2rem); }
 .login-form, .login-form label { display: grid; gap: 0.4rem; }
 .login-form { gap: 1rem; }
-.login-form input:not([type="hidden"]) { width: 100%; padding: 0.5rem; border: 1px solid #879ca7; border-radius: 0.35rem; }
-.error { color: #9e2525; }
+.login-form input:not([type="hidden"]) { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid #cbb7a2; border-radius: 0.4rem; background: #fff; }
+.error { color: #a63429; }
 
-@media (max-width: 44rem) {
+/* 統一去 AI 感精緻線條圖示 */
+.ui-icon {
+    width: 1.05em;
+    height: 1.05em;
+    vertical-align: -0.16em;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+@media (max-width: 48rem) {
     nav { flex-basis: 100%; order: 1; }
     .modules { grid-template-columns: 1fr; }
 }
@@ -1924,4 +2030,192 @@ tbody tr + tr td { border-top: 1px solid var(--border); }
     .portal-stats {
         grid-template-columns: 1fr;
     }
+}
+
+/* ========================================================
+   全站暖色調奶茶主題統一覆寫 (Warm Milk-Tea & Pangolin Theme)
+   ======================================================== */
+.portal-hero {
+    background: linear-gradient(135deg, #4a3327 0%, #794b32 58%, #9e5e3b 100%);
+    box-shadow: 0 12px 28px rgba(59, 43, 35, 0.16);
+}
+
+.hero-eyebrow {
+    color: #f3d7bd;
+}
+
+.hero-lead {
+    color: #f6ebe0;
+}
+
+.hero-btn-primary {
+    color: #3b2b23;
+}
+
+.hero-btn-primary:hover {
+    background: #f5ece2;
+}
+
+.hero-btn-ghost {
+    color: #f5e2cf;
+    border-color: rgba(245, 226, 207, 0.48);
+}
+
+.stat-tile,
+.filter-panel,
+.room-card,
+.detail-header,
+.panorama-section,
+.detail-section,
+.sidebar-card,
+.floor-selector-bar,
+.map-viewport-card,
+.metric-card,
+.admin-form-panel,
+.empty-state {
+    background: var(--bg-cream);
+    border-color: var(--border);
+    box-shadow: 0 4px 14px rgba(74, 51, 39, 0.05);
+}
+
+.room-card-header,
+.room-card-footer,
+.form-fieldset,
+.insp-equipment-box,
+.map-footer-hint,
+.booking-schedule-list li {
+    background: #faf4ec;
+    border-color: var(--border);
+}
+
+.room-card:hover {
+    border-color: #c5a486;
+    box-shadow: 0 8px 22px rgba(74, 51, 39, 0.09);
+}
+
+.btn-primary,
+.btn-book,
+.btn-inline-book,
+.btn-primary-large,
+.btn-book-large,
+.btn-primary-add,
+.floor-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fffdf9;
+}
+
+.btn-primary:hover,
+.btn-book:hover,
+.btn-inline-book:hover,
+.btn-primary-large:hover,
+.btn-book-large:hover,
+.btn-primary-add:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.btn-map-shortcut,
+.btn-detail-large,
+.btn-demo-pano {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: #fffdf9;
+}
+
+.btn-map-shortcut:hover,
+.btn-detail-large:hover,
+.btn-demo-pano:hover {
+    background: var(--accent);
+    color: #fffdf9;
+}
+
+.btn-card-map,
+.btn-inline-map,
+.btn-view-on-map {
+    background: #f3e5d6;
+    color: #7a4526;
+    border-color: #dec3a8;
+}
+
+.btn-card-map:hover,
+.btn-inline-map:hover,
+.btn-view-on-map:hover {
+    background: var(--accent);
+    color: #fffdf9;
+    border-color: var(--accent);
+}
+
+.floor-tab,
+.btn-detail,
+.btn-inline-detail,
+.room-quick-btn,
+.pill {
+    background: #f5ece2;
+    border-color: #dfceb9;
+    color: #4f3b30;
+}
+
+.room-quick-btn.active {
+    background: #efe0cf;
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.floor-badge {
+    background: #f2e2d2;
+    color: #7c492b;
+}
+
+.type-badge {
+    background: #ebe2da;
+    color: #5c463a;
+}
+
+.capacity-badge {
+    background: #e9efe2;
+    color: #466136;
+}
+
+.tag-public {
+    background: #f3e5d6;
+    color: #7c492b;
+}
+
+.tag-member {
+    background: #efe6dc;
+    color: #5c463a;
+}
+
+.tag-teacher {
+    background: #f7ead9;
+    color: #8b5523;
+}
+
+.view-switch {
+    background: #eadbc9;
+}
+
+.view-btn.active {
+    background: #fffdf9;
+    color: var(--ink);
+}
+
+.filter-group input,
+.filter-group select,
+.space-admin-form input:not([type="radio"]):not([type="checkbox"]),
+.space-admin-form select,
+.space-admin-form textarea {
+    border-color: #d3bfa9;
+    background: #fffdf9;
+    color: var(--ink);
+}
+
+.filter-group input:focus,
+.filter-group select:focus,
+.space-admin-form input:focus,
+.space-admin-form select:focus,
+.space-admin-form textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(158, 94, 59, 0.16);
 }

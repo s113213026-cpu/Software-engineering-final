@@ -1,8 +1,8 @@
 .booking-page {
-    --booking-ink: #15303b;
-    --booking-accent: #006251;
-    --booking-border: #d6e1e6;
-    --booking-muted: #536873;
+    --booking-ink: #3b2b23;
+    --booking-accent: #9e5e3b;
+    --booking-border: #e3d4c3;
+    --booking-muted: #7a6659;
     display: grid;
     gap: 1.75rem;
     color: var(--booking-ink);
@@ -43,7 +43,7 @@
 }
 
 .booking-panel {
-    background: #fff;
+    background: #fffdf9;
     border: 1px solid var(--booking-border);
     border-radius: 0.65rem;
     padding: clamp(0.8rem, 2vw, 1.4rem);

@@ -10,7 +10,7 @@
     </div>
     <div class="admin-header-actions">
         <a href="{{ url_for('spaces.admin_add') }}" class="btn-primary-add">
-            ➕ 新增教室資料
+            + 新增教室資料
         </a>
     </div>
 </div>
@@ -19,15 +19,15 @@
 <div class="admin-metrics-grid">
     <div class="metric-card">
         <span class="metric-num">{{ total_rooms }}</span>
-        <span class="metric-label">🏢 登記空間總數</span>
+        <span class="metric-label">登記空間總數</span>
     </div>
     <div class="metric-card active-metric">
         <span class="metric-num">{{ active_rooms }}</span>
-        <span class="metric-label">✅ 開放借用中</span>
+        <span class="metric-label">開放借用中</span>
     </div>
     <div class="metric-card pano-metric">
         <span class="metric-num">{{ pano_rooms }}</span>
-        <span class="metric-label">🌐 已配置 360 全景</span>
+        <span class="metric-label">已配置 360 全景</span>
     </div>
 </div>
 
@@ -86,9 +86,9 @@
                 <td><strong>{{ r.capacity }}</strong> 人</td>
                 <td>
                     {% if r.panorama_url %}
-                    <span style="color: #2e7d32; font-weight: 700; font-size: 0.85rem;">🌐 已配置</span>
+                    <span style="color: #466136; font-weight: 700; font-size: 0.85rem;">已配置</span>
                     {% else %}
-                    <span style="color: #e65100; font-size: 0.82rem; background: #fff3e0; padding: 0.15rem 0.4rem; border-radius: 3px;">📷 待補全景</span>
+                    <span style="color: #8b5523; font-size: 0.82rem; background: #f7ead9; padding: 0.15rem 0.45rem; border-radius: 3px;">待補全景</span>
                     {% endif %}
                 </td>
                 <td style="font-family: monospace; font-size: 0.85rem; color: #526570;">
@@ -134,6 +134,6 @@
 
 <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
     <a href="{{ url_for('spaces.index') }}" class="btn-back">← 返回前台空間查詢</a>
-    <span class="muted" style="font-size: 0.85rem;">💡 提示：點擊「編輯」可直接填入老師發放的 360 全景照片網址或微調平面圖座標。</span>
+    <span class="muted" style="font-size: 0.85rem;">提示：點擊「編輯」可直接填入老師發放的 360 全景照片網址或微調平面圖座標。</span>
 </div>
 {% endblock %}
