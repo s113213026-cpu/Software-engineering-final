@@ -63,7 +63,7 @@
                     }
                     pannellum.viewer('panorama-viewer', {
                         "type": "equirectangular",
-                        "panorama": "{{ room.panorama_url }}",
+                        "panorama": {{ room.panorama_url | tojson }},
                         "autoLoad": true,
                         "autoRotate": -1.5,
                         "compass": true,
@@ -162,11 +162,18 @@
         <!-- 預約卡片 (CTA) -->
         <div class="sidebar-card booking-cta-card">
             <h3>預約借用此教室</h3>
+            {% if room.is_active == 1 %}
             <p class="cta-desc">如需使用此空間，請由下方按鈕前往登記預約時段與借用物品（鑰匙、筆電、簡報筆等）。</p>
             <a href="{{ url_for('bookings.index', room_id=room.id) }}" class="btn-primary-large">
                 立即登記預約借用
             </a>
             <p class="cta-hint">（需登入管院帳號，未登入將自動引導）</p>
+            {% else %}
+            <p class="cta-desc" style="color: #9e2525;">此教室目前為「暫停維護」狀態，暫時不開放線上預約借用。</p>
+            <span class="btn-primary-large btn-disabled-cta" aria-disabled="true">
+                目前暫停開放預約
+            </span>
+            {% endif %}
         </div>
 
         <!-- 空間規格摘要卡 -->
@@ -191,7 +198,13 @@
                 </div>
                 <div class="spec-row">
                     <dt>目前狀態</dt>
-                    <dd><span class="status-indicator available">● 開放申請借用</span></dd>
+                    <dd>
+                        {% if room.is_active == 1 %}
+                        <span class="status-indicator available">● 開放申請借用</span>
+                        {% else %}
+                        <span class="status-indicator unavailable">● 暫停維護中</span>
+                        {% endif %}
+                    </dd>
                 </div>
                 <div class="spec-row">
                     <dt>管理單位</dt>
@@ -220,6 +233,27 @@
             </ul>
             {% else %}
             <p class="muted" style="font-size: 0.88rem; margin: 0.5rem 0 0;">目前近期無核准之預約時段，借用檔期充裕。</p>
+            {% endif %}
+        </div>
+
+        <!-- 本教室排課時段（與排課模組整合） -->
+        <div class="sidebar-card">
+            <h3>本教室排課時段</h3>
+            {% if scheduled_courses %}
+            <ul class="booking-schedule-list">
+                {% for c in scheduled_courses %}
+                <li class="course-schedule-item">
+                    <div class="schedule-time">
+                        {{ weekday_names.get(c.day_of_week, '週' ~ c.day_of_week) }} {{ c.starts_at }} ~ {{ c.ends_at }}
+                    </div>
+                    <div class="schedule-borrower">
+                        {{ c.course_name }}（{{ c.teacher_name }}）· {{ c.status }}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted" style="font-size: 0.88rem; margin: 0.5rem 0 0;">目前尚未有登記於此教室之排課時段。</p>
             {% endif %}
         </div>
 

@@ -182,7 +182,7 @@
                             {% for item in r.equipment.split('、') %}
                                 {% for sub_item in item.split(',') %}
                                     {% if sub_item.strip() %}
-                                    <span class="pill">{{ sub_item.strip() }}</span>
+                                    <a href="{{ url_for('spaces.index', q=sub_item.strip(), view=view_mode) }}" class="pill pill-link" title="點擊篩選具備「{{ sub_item.strip() }}」的教室">{{ sub_item.strip() }}</a>
                                     {% endif %}
                                 {% endfor %}
                             {% endfor %}

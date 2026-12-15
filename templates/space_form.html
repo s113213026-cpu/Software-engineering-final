@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}{% if action == 'add' %}新增教室空間{% else %}編輯教室：{{ room.code }}{% endblock %}｜管院空間管理{% endblock %}
+{% block title %}{% if action == 'add' %}新增教室空間{% else %}編輯教室：{{ room.code }}{% endif %}｜管院空間管理{% endblock %}
 
 {% block content %}
 <nav class="breadcrumb" aria-label="路徑導覽">
@@ -22,7 +22,7 @@
     </p>
     {% endif %}
 
-    <form method="post" class="space-admin-form">
+    <form method="post" enctype="multipart/form-data" class="space-admin-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <!-- 第一分組：基本辨識與規格 -->
@@ -86,24 +86,62 @@
 
             <label>
                 360 全景照片連結 / 檔案路徑（Pannellum）
-                <input type="text" name="panorama_url" value="{{ room.panorama_url if room else '' }}" placeholder="如：/static/images/pano_sample.jpg">
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <input type="text" id="input-pano-url" name="panorama_url" value="{{ room.panorama_url if room else '' }}" placeholder="如：/static/images/pano_sample.jpg">
+                    <button type="button" id="btn-use-sample-pano" class="btn-reset" style="white-space: nowrap; padding: 0.52rem 0.85rem; font-size: 0.85rem;">
+                        套用示範 360 圖
+                    </button>
+                </div>
                 <span class="field-hint">
-                    <strong>預留欄位說明：</strong>老師發放照片後，直接貼上照片網址即可上線。若尚未提供請先留空，前台會自動以佔位畫面呈現。
+                    <strong>路徑設定：</strong>可直接貼上網址或路徑，或點右側按鈕套用內建 360 示範圖。
                 </span>
+            </label>
+
+            <label style="margin-top: 0.85rem;">
+                或直接上傳本地 360 全景照片（JPG / PNG / WEBP）
+                <input type="file" name="panorama_file" accept=".jpg,.jpeg,.png,.webp">
+                <span class="field-hint">若選擇上傳檔案，儲存後將自動取代上方路徑並套用此張 360 照片。</span>
             </label>
 
             <div class="form-grid-2" style="margin-top: 0.8rem;">
                 <label>
                     平面圖 X 坐標百分比 (0.0 ~ 100.0)
-                    <input type="number" step="0.1" name="floor_plan_x" value="{{ room.floor_plan_x if room else 50.0 }}" min="0" max="100">
+                    <input type="number" step="0.1" id="input-fx" name="floor_plan_x" value="{{ room.floor_plan_x if room else 50.0 }}" min="0" max="100">
                     <span class="field-hint">教室在平面圖上的水平位置（0 為最左，100 為最右）</span>
                 </label>
 
                 <label>
                     平面圖 Y 坐標百分比 (0.0 ~ 100.0)
-                    <input type="number" step="0.1" name="floor_plan_y" value="{{ room.floor_plan_y if room else 50.0 }}" min="0" max="100">
+                    <input type="number" step="0.1" id="input-fy" name="floor_plan_y" value="{{ room.floor_plan_y if room else 50.0 }}" min="0" max="100">
                     <span class="field-hint">教室在平面圖上的垂直位置（0 為最上，100 為最下）</span>
                 </label>
+            </div>
+
+            <!-- 互動式平面圖點擊選座標小地圖 -->
+            <div class="mini-map-picker-wrap">
+                <div class="mini-map-picker-header">
+                    <span>點擊下方平面圖任意位置，即可自動抓取並預覽教室座標：</span>
+                    <span id="coord-preview-badge" class="coord-preview-badge">
+                        ({{ room.floor_plan_x if room else 50.0 }}%, {{ room.floor_plan_y if room else 50.0 }}%)
+                    </span>
+                </div>
+                <div class="mini-map-picker" id="mini-map-picker" role="application" aria-label="平面圖座標選取器">
+                    <svg class="building-svg" viewBox="0 0 1000 650" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="30" y="30" width="940" height="590" rx="16" fill="#fffdf9" stroke="#c8b097" stroke-width="3"/>
+                        <rect x="360" y="180" width="280" height="290" rx="12" fill="#f5ece2" stroke="#c8ab8e" stroke-width="2" stroke-dasharray="6,4"/>
+                        <text x="500" y="335" font-size="18" font-weight="700" fill="#8b6b53" text-anchor="middle">管院採光中庭</text>
+                        <rect x="300" y="130" width="400" height="390" fill="none" stroke="#eadbc9" stroke-width="28" rx="8"/>
+                        <line x1="80" y1="325" x2="300" y2="325" stroke="#eadbc9" stroke-width="24"/>
+                        <line x1="700" y1="325" x2="920" y2="325" stroke="#eadbc9" stroke-width="24"/>
+                        <rect x="60" y="60" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
+                        <rect x="60" y="360" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
+                        <rect x="730" y="60" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
+                        <rect x="730" y="360" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
+                        <rect x="360" y="60" width="280" height="60" rx="6" fill="#faf4ec" stroke="#dfd0be" stroke-width="1.5"/>
+                        <rect x="360" y="530" width="280" height="60" rx="6" fill="#faf4ec" stroke="#dfd0be" stroke-width="1.5"/>
+                    </svg>
+                    <div class="mini-map-pin" id="mini-map-pin" style="left: {{ room.floor_plan_x if room else 50.0 }}%; top: {{ room.floor_plan_y if room else 50.0 }}%;"></div>
+                </div>
             </div>
         </fieldset>
 
@@ -131,4 +169,44 @@
         </div>
     </form>
 </section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const picker = document.getElementById("mini-map-picker");
+    const pin = document.getElementById("mini-map-pin");
+    const fxInput = document.getElementById("input-fx");
+    const fyInput = document.getElementById("input-fy");
+    const badge = document.getElementById("coord-preview-badge");
+    if (!picker || !pin || !fxInput || !fyInput) return;
+
+    function updatePin(x, y) {
+        const cx = Math.max(0, Math.min(100, Number(x) || 0)).toFixed(1);
+        const cy = Math.max(0, Math.min(100, Number(y) || 0)).toFixed(1);
+        pin.style.left = cx + "%";
+        pin.style.top = cy + "%";
+        if (badge) badge.textContent = `(${cx}%, ${cy}%)`;
+        return [cx, cy];
+    }
+
+    picker.addEventListener("click", function (e) {
+        const rect = picker.getBoundingClientRect();
+        const rawX = ((e.clientX - rect.left) / rect.width) * 100;
+        const rawY = ((e.clientY - rect.top) / rect.height) * 100;
+        const [cx, cy] = updatePin(rawX, rawY);
+        fxInput.value = cx;
+        fyInput.value = cy;
+    });
+
+    fxInput.addEventListener("input", () => updatePin(fxInput.value, fyInput.value));
+    fyInput.addEventListener("input", () => updatePin(fxInput.value, fyInput.value));
+
+    const sampleBtn = document.getElementById("btn-use-sample-pano");
+    const panoInput = document.getElementById("input-pano-url");
+    if (sampleBtn && panoInput) {
+        sampleBtn.addEventListener("click", () => {
+            panoInput.value = "/static/images/pano_sample.jpg";
+        });
+    }
+});
+</script>
 {% endblock %}

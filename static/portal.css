@@ -2219,3 +2219,114 @@ tbody tr + tr td { border-top: 1px solid var(--border); }
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(158, 94, 59, 0.16);
 }
+
+/* ========================================================
+   空間模組防呆、Flash 提示、排課連動與小地圖選座標樣式
+   ======================================================== */
+.flash-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+}
+
+.flash-banner {
+    padding: 0.85rem 1.15rem;
+    border-radius: 0.5rem;
+    font-weight: 700;
+    font-size: 0.94rem;
+    border: 1px solid #dcc7b0;
+    background: #fffdf9;
+    color: var(--ink);
+}
+
+.flash-success {
+    background: #edf5ea;
+    border-color: #b7d4ad;
+    color: #2f5c25;
+}
+
+.flash-info {
+    background: #f5ece2;
+    border-color: #d7bfa6;
+    color: #753f1e;
+}
+
+.status-indicator.unavailable {
+    color: #a63429;
+}
+
+.btn-disabled-cta {
+    background: #d8c8b8;
+    color: #6b594e;
+    box-shadow: none;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.course-schedule-item {
+    border-left-color: var(--accent) !important;
+}
+
+.mini-map-picker-wrap {
+    margin-top: 1rem;
+    background: #fffdf9;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 0.85rem 1rem;
+}
+
+.mini-map-picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.coord-preview-badge {
+    font-family: monospace;
+    font-weight: 700;
+    color: var(--accent);
+    background: #f5ece2;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.3rem;
+}
+
+.mini-map-picker {
+    position: relative;
+    width: 100%;
+    max-width: 32rem;
+    aspect-ratio: 1000 / 650;
+    cursor: crosshair;
+    border-radius: 0.45rem;
+    overflow: hidden;
+    border: 1px solid #cbb7a2;
+}
+
+.mini-map-pin {
+    position: absolute;
+    width: 1rem;
+    height: 1rem;
+    background: var(--accent);
+    border: 2.5px solid #fffdf9;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 4px rgba(158, 94, 59, 0.28), 0 2px 6px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    transition: left 0.12s ease, top 0.12s ease;
+}
+
+.pill-link {
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pill-link:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fffdf9;
+}

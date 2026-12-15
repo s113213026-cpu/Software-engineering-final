@@ -232,12 +232,13 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // 預設選取初始教室（若有 highlight 則選 highlight，否則選第一個）
-    {% if highlight_id %}
-    selectRoom("{{ highlight_id }}");
-    {% elif rooms and rooms|length > 0 %}
-    selectRoom("{{ rooms[0].id }}");
-    {% endif %}
+    // 預設選取初始教室（若有 highlight 且在圖面上則選 highlight，否則選第一個）
+    const initialTarget = "{{ highlight_id or '' }}";
+    if (initialTarget && document.getElementById("pin-" + initialTarget)) {
+        selectRoom(initialTarget);
+    } else if (pins.length > 0) {
+        selectRoom(pins[0].getAttribute("data-room-id"));
+    }
 });
 </script>
 {% endblock %}

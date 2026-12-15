@@ -1,10 +1,48 @@
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from pathlib import Path
+import secrets
+
+from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
 from auth import admin_required, verify_form_token
 from db import get_db
 
 bp = Blueprint("spaces", __name__, url_prefix="/spaces")
 bp.before_request(verify_form_token)
+
+WEEKDAY_NAMES = {
+    1: "週一", 2: "週二", 3: "週三", 4: "週四", 5: "週五", 6: "週六", 7: "週日"
+}
+ALLOWED_PANO_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def _parse_coord(raw, default=50.0):
+    """將平面圖座標字串安全轉換為 0.0 ~ 100.0 範圍內的浮點數。"""
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        return default
+    return round(max(0.0, min(100.0, val)), 1)
+
+
+def _is_valid_pano_url(url):
+    """檢查 360 照片路徑是否為安全合法格式。"""
+    if not url:
+        return True
+    return url.startswith("/") or url.startswith("http://") or url.startswith("https://")
+
+
+def _save_uploaded_panorama(file_storage):
+    """儲存管理員上傳的 360 照片至 static/images/uploads/，回傳 (url, error)。"""
+    if not file_storage or not file_storage.filename:
+        return None, None
+    ext = Path(file_storage.filename).suffix.lower()
+    if ext not in ALLOWED_PANO_EXTENSIONS:
+        return None, "360 全景照片僅支援 JPG、JPEG、PNG 或 WEBP 格式。"
+    upload_dir = Path(current_app.static_folder) / "images" / "uploads"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = f"pano_{secrets.token_hex(8)}{ext}"
+    file_storage.save(upload_dir / safe_name)
+    return f"/static/images/uploads/{safe_name}", None
 
 
 @bp.get("/")
@@ -94,11 +132,15 @@ def floor_map():
     highlight_id = request.args.get("highlight", type=int)
     selected_floor = request.args.get("floor", "").strip()
 
-    # 若有指定 highlight 教室，自動切換至該教室所在樓層
+    # 若有指定 highlight 教室，僅針對開放中教室自動切換樓層
     if highlight_id:
-        target = db.execute("SELECT floor FROM rooms WHERE id = ?", (highlight_id,)).fetchone()
+        target = db.execute(
+            "SELECT floor FROM rooms WHERE id = ? AND is_active = 1", (highlight_id,)
+        ).fetchone()
         if target:
             selected_floor = target["floor"]
+        else:
+            highlight_id = None
 
     if not selected_floor and all_floors:
         selected_floor = all_floors[0]
@@ -148,11 +190,13 @@ def admin_list():
     where_clause = (" WHERE " + " AND ".join(conditions)) if conditions else ""
 
     rooms = db.execute(
-        f"""SELECT id, code, name, floor, capacity, room_type, equipment,
-                   panorama_url, floor_plan_x, floor_plan_y, is_active
-            FROM rooms
-            {where_clause}
-            ORDER BY floor ASC, code ASC""",
+        f"""SELECT r.id, r.code, r.name, r.floor, r.capacity, r.room_type, r.equipment,
+                   r.panorama_url, r.floor_plan_x, r.floor_plan_y, r.is_active,
+                   (SELECT COUNT(*) FROM bookings b WHERE b.room_id = r.id) AS booking_count,
+                   (SELECT COUNT(*) FROM course_preferences c WHERE c.room_id = r.id) AS course_count
+            FROM rooms r
+            {where_clause.replace('floor =', 'r.floor =').replace('code LIKE', 'r.code LIKE').replace('name LIKE', 'r.name LIKE').replace('equipment LIKE', 'r.equipment LIKE')}
+            ORDER BY r.floor ASC, r.code ASC""",
         params,
     ).fetchall()
 
@@ -180,6 +224,7 @@ def admin_add():
     """管理員新增教室。"""
     db = get_db()
     error = None
+    form_room = None
 
     if request.method == "POST":
         code = request.form.get("code", "").strip()
@@ -194,21 +239,40 @@ def admin_add():
         floor_plan_y = request.form.get("floor_plan_y", "50.0").strip()
         is_active = 1 if request.form.get("is_active") == "1" else 0
 
-        if not code or not name or not floor or not capacity:
+        fx = _parse_coord(floor_plan_x, 50.0)
+        fy = _parse_coord(floor_plan_y, 50.0)
+        form_room = {
+            "code": code,
+            "name": name,
+            "floor": floor,
+            "capacity": capacity,
+            "room_type": room_type,
+            "equipment": equipment,
+            "description": description,
+            "panorama_url": panorama_url,
+            "floor_plan_x": fx,
+            "floor_plan_y": fy,
+            "is_active": is_active,
+        }
+
+        uploaded_url, upload_err = _save_uploaded_panorama(request.files.get("panorama_file"))
+        if uploaded_url:
+            panorama_url = uploaded_url
+            form_room["panorama_url"] = uploaded_url
+
+        if upload_err:
+            error = upload_err
+        elif not code or not name or not floor or not capacity:
             error = "請填寫所有必填欄位（教室編號、空間名稱、樓層、容納人數）。"
         elif not capacity.isdigit() or int(capacity) <= 0:
             error = "容納人數必須是大於 0 的正整數。"
+        elif not _is_valid_pano_url(panorama_url):
+            error = "360 全景照片路徑須以 /、http:// 或 https:// 開頭。"
         else:
             existing = db.execute("SELECT id FROM rooms WHERE code = ?", (code,)).fetchone()
             if existing:
                 error = f"教室編號「{code}」已經存在，請使用不同編號。"
             else:
-                try:
-                    fx = float(floor_plan_x)
-                    fy = float(floor_plan_y)
-                except ValueError:
-                    fx, fy = 50.0, 50.0
-
                 with db:
                     db.execute(
                         """INSERT INTO rooms (code, name, floor, capacity, room_type,
@@ -221,7 +285,7 @@ def admin_add():
                 flash(f"教室「{code} {name}」新增成功！", "success")
                 return redirect(url_for("spaces.admin_list"))
 
-    return render_template("space_form.html", action="add", room=None, error=error)
+    return render_template("space_form.html", action="add", room=form_room, error=error)
 
 
 @bp.route("/admin/edit/<int:room_id>", methods=["GET", "POST"])
@@ -234,6 +298,7 @@ def admin_edit(room_id):
         abort(404)
 
     error = None
+    form_room = room
     if request.method == "POST":
         code = request.form.get("code", "").strip()
         name = request.form.get("name", "").strip()
@@ -247,21 +312,41 @@ def admin_edit(room_id):
         floor_plan_y = request.form.get("floor_plan_y", "50.0").strip()
         is_active = 1 if request.form.get("is_active") == "1" else 0
 
-        if not code or not name or not floor or not capacity:
+        fx = _parse_coord(floor_plan_x, room["floor_plan_x"])
+        fy = _parse_coord(floor_plan_y, room["floor_plan_y"])
+        form_room = {
+            "id": room_id,
+            "code": code,
+            "name": name,
+            "floor": floor,
+            "capacity": capacity,
+            "room_type": room_type,
+            "equipment": equipment,
+            "description": description,
+            "panorama_url": panorama_url,
+            "floor_plan_x": fx,
+            "floor_plan_y": fy,
+            "is_active": is_active,
+        }
+
+        uploaded_url, upload_err = _save_uploaded_panorama(request.files.get("panorama_file"))
+        if uploaded_url:
+            panorama_url = uploaded_url
+            form_room["panorama_url"] = uploaded_url
+
+        if upload_err:
+            error = upload_err
+        elif not code or not name or not floor or not capacity:
             error = "請填寫所有必填欄位（教室編號、空間名稱、樓層、容納人數）。"
         elif not capacity.isdigit() or int(capacity) <= 0:
             error = "容納人數必須是大於 0 的正整數。"
+        elif not _is_valid_pano_url(panorama_url):
+            error = "360 全景照片路徑須以 /、http:// 或 https:// 開頭。"
         else:
             existing = db.execute("SELECT id FROM rooms WHERE code = ? AND id != ?", (code, room_id)).fetchone()
             if existing:
                 error = f"教室編號「{code}」已被其他教室使用，請換一個編號。"
             else:
-                try:
-                    fx = float(floor_plan_x)
-                    fy = float(floor_plan_y)
-                except ValueError:
-                    fx, fy = room["floor_plan_x"], room["floor_plan_y"]
-
                 with db:
                     db.execute(
                         """UPDATE rooms
@@ -275,7 +360,7 @@ def admin_edit(room_id):
                 flash(f"教室「{code}」資料更新成功！", "success")
                 return redirect(url_for("spaces.admin_list"))
 
-    return render_template("space_form.html", action="edit", room=room, error=error)
+    return render_template("space_form.html", action="edit", room=form_room, error=error)
 
 
 @bp.post("/admin/delete/<int:room_id>")
@@ -296,11 +381,13 @@ def admin_delete(room_id):
 def admin_toggle(room_id):
     """快速切換教室開放借用或停用維護狀態。"""
     db = get_db()
-    with db:
-        db.execute(
-            "UPDATE rooms SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?",
-            (room_id,),
-        )
+    room = db.execute("SELECT code, is_active FROM rooms WHERE id = ?", (room_id,)).fetchone()
+    if room:
+        new_state = 0 if room["is_active"] == 1 else 1
+        with db:
+            db.execute("UPDATE rooms SET is_active = ? WHERE id = ?", (new_state, room_id))
+        state_text = "開放借用" if new_state == 1 else "暫停維護"
+        flash(f"教室「{room['code']}」狀態已切換為：{state_text}。", "info")
     return redirect(url_for("spaces.admin_list"))
 
 
@@ -318,15 +405,29 @@ def detail(room_id):
     if room is None:
         abort(404)
 
-    # 查詢該空間近期的已核准預約紀錄（展現模組整合）
+    # 查詢該空間今日起之已核准預約紀錄（過濾過去已結束日期，展現模組整合）
     upcoming_bookings = db.execute(
         """SELECT bookings.booking_date, bookings.starts_at, bookings.ends_at,
                   bookings.borrowed_items, users.name as user_name
            FROM bookings
            JOIN users ON users.id = bookings.user_id
-           WHERE bookings.room_id = ? AND bookings.status = '已核准'
+           WHERE bookings.room_id = ?
+             AND bookings.status = '已核准'
+             AND bookings.booking_date >= date('now', 'localtime')
            ORDER BY bookings.starts_at ASC
            LIMIT 5""",
+        (room_id,),
+    ).fetchall()
+
+    # 查詢該空間目前已排定的課程時段（與志願排課模組連動）
+    scheduled_courses = db.execute(
+        """SELECT c.course_name, c.day_of_week, c.starts_at, c.ends_at, c.status,
+                  u.name AS teacher_name
+           FROM course_preferences c
+           JOIN users u ON u.id = c.user_id
+           WHERE c.room_id = ?
+           ORDER BY c.day_of_week ASC, c.starts_at ASC
+           LIMIT 8""",
         (room_id,),
     ).fetchall()
 
@@ -334,4 +435,6 @@ def detail(room_id):
         "space_detail.html",
         room=room,
         upcoming_bookings=upcoming_bookings,
+        scheduled_courses=scheduled_courses,
+        weekday_names=WEEKDAY_NAMES,
     )
