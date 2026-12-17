@@ -15,6 +15,22 @@ WEEKDAY_NAMES = {
 ALLOWED_PANO_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
+FLOOR_ORDER = {"B2 樓": -2, "B1 樓": -1, "1 樓": 1, "2 樓": 2, "3 樓": 3, "4 樓": 4, "5 樓": 5}
+FLOOR_IMAGE_MAP = {
+    "B1 樓": "images/floorplans/floor-B1.png",
+    "1 樓": "images/floorplans/floor-1F.png",
+    "2 樓": "images/floorplans/floor-2F.png",
+    "3 樓": "images/floorplans/floor-3F.png",
+    "4 樓": "images/floorplans/floor-4F.png",
+    "5 樓": "images/floorplans/floor-5F.png",
+}
+
+
+def _sort_floors(floors):
+    """依真實建築樓層順序排列 (B1 樓 -> 1 樓 -> 2 樓 -> 3 樓 -> 4 樓)。"""
+    return sorted(floors, key=lambda f: (FLOOR_ORDER.get(f, 99), f))
+
+
 def _parse_coord(raw, default=50.0):
     """將平面圖座標字串安全轉換為 0.0 ~ 100.0 範圍內的浮點數。"""
     try:
@@ -103,7 +119,7 @@ def index():
     rooms = db.execute(query, params).fetchall()
 
     # 查詢所有現有樓層與類型（供篩選列動態選項）
-    all_floors = [row["floor"] for row in db.execute("SELECT DISTINCT floor FROM rooms WHERE is_active = 1 ORDER BY floor").fetchall()]
+    all_floors = _sort_floors([row["floor"] for row in db.execute("SELECT DISTINCT floor FROM rooms WHERE is_active = 1").fetchall()])
     all_types = [row["room_type"] for row in db.execute("SELECT DISTINCT room_type FROM rooms WHERE is_active = 1 ORDER BY room_type").fetchall()]
 
     return render_template(
@@ -125,9 +141,9 @@ def index():
 def floor_map():
     """管院各樓層平面圖與互動式教室位置標示。"""
     db = get_db()
-    all_floors = [r["floor"] for r in db.execute(
-        "SELECT DISTINCT floor FROM rooms WHERE is_active = 1 ORDER BY floor ASC"
-    ).fetchall()]
+    all_floors = _sort_floors([r["floor"] for r in db.execute(
+        "SELECT DISTINCT floor FROM rooms WHERE is_active = 1"
+    ).fetchall()])
 
     highlight_id = request.args.get("highlight", type=int)
     selected_floor = request.args.get("floor", "").strip()
@@ -143,7 +159,7 @@ def floor_map():
             highlight_id = None
 
     if not selected_floor and all_floors:
-        selected_floor = all_floors[0]
+        selected_floor = "2 樓" if "2 樓" in all_floors else all_floors[0]
 
     rooms = db.execute(
         """SELECT id, code, name, floor, capacity, room_type, equipment, description,
@@ -158,6 +174,7 @@ def floor_map():
         "space_map.html",
         all_floors=all_floors,
         current_floor=selected_floor,
+        floor_image=FLOOR_IMAGE_MAP.get(selected_floor, "images/floorplans/floor-2F.png"),
         rooms=rooms,
         highlight_id=highlight_id,
     )
@@ -200,7 +217,7 @@ def admin_list():
         params,
     ).fetchall()
 
-    all_floors = [r["floor"] for r in db.execute("SELECT DISTINCT floor FROM rooms ORDER BY floor ASC").fetchall()]
+    all_floors = _sort_floors([r["floor"] for r in db.execute("SELECT DISTINCT floor FROM rooms").fetchall()])
 
     total_rooms = len(rooms)
     active_rooms = sum(1 for r in rooms if r["is_active"] == 1)

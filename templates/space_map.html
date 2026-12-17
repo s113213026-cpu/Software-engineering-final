@@ -21,7 +21,7 @@
     </div>
 </div>
 
-<div class="map-layout">
+<div class="map-layout map-layout-wide">
     <!-- 平面圖主畫布區域 -->
     <div class="map-viewport-card">
         <div class="map-viewport-header">
@@ -32,49 +32,12 @@
             </span>
         </div>
 
-        <div class="map-container" id="map-container">
-            <!-- 暨大管院特色結構 SVG 建築底圖 (暖奶茶色系向量圖) -->
-            <svg class="building-svg" viewBox="0 0 1000 650" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                <!-- 背景大樓主外廓 -->
-                <rect x="30" y="30" width="940" height="590" rx="16" fill="#fffdf9" stroke="#c8b097" stroke-width="3"/>
-
-                <!-- 中庭挑高採光區 (Atrium) -->
-                <rect x="360" y="180" width="280" height="290" rx="12" fill="#f5ece2" stroke="#c8ab8e" stroke-width="2" stroke-dasharray="6,4"/>
-                <text x="500" y="335" font-size="16" font-weight="700" fill="#8b6b53" text-anchor="middle">管院採光中庭 (Atrium)</text>
-
-                <!-- 主要走廊動線 (Corridors) -->
-                <rect x="300" y="130" width="400" height="390" fill="none" stroke="#eadbc9" stroke-width="28" rx="8"/>
-                <line x1="80" y1="325" x2="300" y2="325" stroke="#eadbc9" stroke-width="24"/>
-                <line x1="700" y1="325" x2="920" y2="325" stroke="#eadbc9" stroke-width="24"/>
-
-                <!-- 西翼空間分區 (West Wing) -->
-                <rect x="60" y="60" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
-                <text x="165" y="170" font-size="14" font-weight="600" fill="#8c725e" text-anchor="middle">西翼教學研討區</text>
-
-                <rect x="60" y="360" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
-                <text x="165" y="480" font-size="14" font-weight="600" fill="#8c725e" text-anchor="middle">多功能專業教室區</text>
-
-                <!-- 東翼空間分區 (East Wing) -->
-                <rect x="730" y="60" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
-                <text x="835" y="170" font-size="14" font-weight="600" fill="#8c725e" text-anchor="middle">東翼階梯與演講廳</text>
-
-                <rect x="730" y="360" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
-                <text x="835" y="480" font-size="14" font-weight="600" fill="#8c725e" text-anchor="middle">專業電腦與研討室</text>
-
-                <!-- 北側與南側區域 -->
-                <rect x="360" y="60" width="280" height="60" rx="6" fill="#faf4ec" stroke="#dfd0be" stroke-width="1.5"/>
-                <text x="500" y="96" font-size="13" font-weight="600" fill="#8c725e" text-anchor="middle">行政辦公室與教師研究室</text>
-
-                <rect x="360" y="530" width="280" height="60" rx="6" fill="#faf4ec" stroke="#dfd0be" stroke-width="1.5"/>
-                <text x="500" y="566" font-size="13" font-weight="600" fill="#8c725e" text-anchor="middle">主要出入口大廳 (Main Entrance)</text>
-
-                <!-- 樓梯與電梯圖示 -->
-                <rect x="290" y="55" width="45" height="55" fill="#f3e5d6" stroke="#cfa987" stroke-width="1.5" rx="4"/>
-                <text x="312" y="88" font-size="11" font-weight="700" fill="#7c492b" text-anchor="middle">電梯</text>
-
-                <rect x="665" y="55" width="45" height="55" fill="#f7ead9" stroke="#d8b58a" stroke-width="1.5" rx="4"/>
-                <text x="687" y="88" font-size="11" font-weight="700" fill="#8b5523" text-anchor="middle">樓梯</text>
-            </svg>
+        <div class="map-container map-container-official" id="map-container">
+            <!-- 國立暨南國際大學管理學院官方樓層平面導覽圖 (16:9 高解析度原圖) -->
+            <img src="{{ url_for('static', filename=floor_image) }}"
+                 alt="國立暨南國際大學管理學院 {{ current_floor }} 樓層平面導覽圖"
+                 class="official-floor-img"
+                 draggable="false">
 
             <!-- 教室位置互動標記 (HTML Pin Overlays) -->
             {% for r in rooms %}

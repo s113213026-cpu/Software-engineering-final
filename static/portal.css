@@ -2330,3 +2330,96 @@ tbody tr + tr td { border-top: 1px solid var(--border); }
     border-color: var(--accent);
     color: #fffdf9;
 }
+
+/* 管院 40 間真實教室平面圖標記微調（防重疊、暖色質感） */
+.pin-dot {
+    width: 0.8rem;
+    height: 0.8rem;
+    background: #b54d2e;
+}
+
+.pin-tag {
+    background: #3b2b23;
+    font-size: 0.68rem;
+    padding: 0.1rem 0.36rem;
+    margin-top: 0.14rem;
+}
+
+.map-pin-marker.selected-pin .pin-dot {
+    background: #2f7d4a;
+    box-shadow: 0 0 0 5px rgba(47, 125, 74, 0.35), 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.map-pin-marker.selected-pin .pin-tag {
+    background: #9e5e3b;
+    border-color: #f5ece2;
+}
+
+/* 官方 16:9 高解析度樓層平面導覽圖容器 */
+.map-container-official {
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    background: #ffffff;
+}
+
+.mini-map-picker-official {
+    aspect-ratio: 16 / 9;
+    max-width: 100%;
+    background: #ffffff;
+}
+
+.official-floor-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: fill;
+    user-select: none;
+    pointer-events: none;
+}
+
+/* 寬版全幅平面圖佈局：放大官方平面圖至近全螢幕寬度，下方雙欄並列資訊卡與清單 */
+.map-layout-wide {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    width: min(95vw, 86rem);
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.map-layout-wide .map-viewport-card {
+    padding: 1rem 1.25rem;
+}
+
+.map-layout-wide .map-inspector-col {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.map-layout-wide .floor-room-buttons {
+    max-height: 22rem;
+}
+
+.map-layout-wide .insp-action-buttons {
+    flex-direction: row;
+}
+
+.map-layout-wide .insp-action-buttons a {
+    flex: 1;
+}
+
+@media (max-width: 58rem) {
+    .map-layout-wide {
+        width: 100%;
+        left: auto;
+        transform: none;
+    }
+    .map-layout-wide .map-inspector-col {
+        grid-template-columns: 1fr;
+    }
+    .map-layout-wide .insp-action-buttons {
+        flex-direction: column;
+    }
+}

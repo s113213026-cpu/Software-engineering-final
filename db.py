@@ -54,3 +54,42 @@ def init_app(app):
                       OR panorama_url = ''
                       OR panorama_url LIKE 'https://pannellum.org/%'"""
             )
+            # 同步更新各教室座標至暨大管院官網 (cm.ncnu.edu.tw) 真實平面圖位置
+            official_coords = {
+                "管B11": (65.5, 35.5), "管B15": (65.5, 73.0),
+                "管112": (65.5, 50.5), "管113": (65.5, 58.0), "管115": (65.5, 66.0),
+                "管203": (55.8, 50.5), "管204": (51.0, 50.5), "管206": (51.0, 39.5),
+                "管207": (55.8, 39.5), "管210": (65.5, 39.5), "管212": (65.5, 50.5),
+                "管213": (65.5, 58.5), "管215": (65.5, 70.5), "管217": (65.5, 81.0),
+                "管226": (55.0, 89.0), "管228": (48.8, 89.0), "管241": (15.2, 89.0),
+                "管255": (6.2, 58.0),  "管260": (6.2, 31.0),  "管268": (20.5, 34.0),
+                "管305": (50.2, 50.5), "管312": (65.5, 39.0), "管316": (65.5, 56.0),
+                "管320": (65.5, 81.0), "管328": (58.4, 89.0), "管329": (54.2, 89.0),
+                "管331": (49.8, 89.0), "管350": (6.2, 81.5),  "管352": (6.2, 68.5),
+                "管371": (20.5, 34.0),
+                "管405": (53.6, 39.5), "管406": (56.7, 39.5), "管427": (58.4, 89.0),
+                "管428": (54.2, 91.8), "管429": (54.2, 86.2), "管431": (48.2, 89.0),
+                "管432": (44.0, 89.0), "管443": (13.0, 89.0), "管451": (6.2, 81.5),
+                "管457": (6.2, 50.5),
+            }
+            for code, (fx, fy) in official_coords.items():
+                connection.execute(
+                    "UPDATE rooms SET floor_plan_x = ?, floor_plan_y = ? WHERE code = ?",
+                    (fx, fy, code),
+                )
+            # 確保既有資料庫早期範例規格同步
+            connection.execute(
+                """UPDATE rooms SET name = '會議廳', capacity = 270
+                   WHERE code = '管268' AND capacity = 120"""
+            )
+            connection.execute(
+                """UPDATE rooms SET name = '一般教室', capacity = 50, room_type = '一般教室'
+                   WHERE code = '管115' AND capacity = 45"""
+            )
+            # 安全清理舊版假測試教室（僅在完全無預約與排課關聯時移除）
+            connection.execute(
+                """DELETE FROM rooms
+                   WHERE code IN ('A101', 'A201', '管116', '管218', '管318', '管418')
+                     AND id NOT IN (SELECT DISTINCT room_id FROM bookings WHERE room_id IS NOT NULL)
+                     AND id NOT IN (SELECT DISTINCT room_id FROM course_preferences WHERE room_id IS NOT NULL)"""
+            )

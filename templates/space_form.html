@@ -45,6 +45,7 @@
                 <label>
                     所在樓層 <span class="required">*</span>
                     <select name="floor" required>
+                        <option value="B1 樓" {% if room and room.floor == 'B1 樓' %}selected{% endif %}>B1 樓</option>
                         <option value="1 樓" {% if room and room.floor == '1 樓' %}selected{% endif %}>1 樓</option>
                         <option value="2 樓" {% if room and room.floor == '2 樓' %}selected{% endif %}>2 樓</option>
                         <option value="3 樓" {% if room and room.floor == '3 樓' %}selected{% endif %}>3 樓</option>
@@ -125,21 +126,12 @@
                         ({{ room.floor_plan_x if room else 50.0 }}%, {{ room.floor_plan_y if room else 50.0 }}%)
                     </span>
                 </div>
-                <div class="mini-map-picker" id="mini-map-picker" role="application" aria-label="平面圖座標選取器">
-                    <svg class="building-svg" viewBox="0 0 1000 650" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="30" y="30" width="940" height="590" rx="16" fill="#fffdf9" stroke="#c8b097" stroke-width="3"/>
-                        <rect x="360" y="180" width="280" height="290" rx="12" fill="#f5ece2" stroke="#c8ab8e" stroke-width="2" stroke-dasharray="6,4"/>
-                        <text x="500" y="335" font-size="18" font-weight="700" fill="#8b6b53" text-anchor="middle">管院採光中庭</text>
-                        <rect x="300" y="130" width="400" height="390" fill="none" stroke="#eadbc9" stroke-width="28" rx="8"/>
-                        <line x1="80" y1="325" x2="300" y2="325" stroke="#eadbc9" stroke-width="24"/>
-                        <line x1="700" y1="325" x2="920" y2="325" stroke="#eadbc9" stroke-width="24"/>
-                        <rect x="60" y="60" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
-                        <rect x="60" y="360" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
-                        <rect x="730" y="60" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
-                        <rect x="730" y="360" width="210" height="230" rx="8" fill="#faf3ea" stroke="#dfd0be" stroke-width="2"/>
-                        <rect x="360" y="60" width="280" height="60" rx="6" fill="#faf4ec" stroke="#dfd0be" stroke-width="1.5"/>
-                        <rect x="360" y="530" width="280" height="60" rx="6" fill="#faf4ec" stroke="#dfd0be" stroke-width="1.5"/>
-                    </svg>
+                <div class="mini-map-picker mini-map-picker-official" id="mini-map-picker" role="application" aria-label="平面圖座標選取器">
+                    <img id="mini-map-img"
+                         src="{{ url_for('static', filename='images/floorplans/floor-2F.png') }}"
+                         alt="管院樓層平面圖"
+                         class="official-floor-img"
+                         draggable="false">
                     <div class="mini-map-pin" id="mini-map-pin" style="left: {{ room.floor_plan_x if room else 50.0 }}%; top: {{ room.floor_plan_y if room else 50.0 }}%;"></div>
                 </div>
             </div>
@@ -206,6 +198,27 @@ document.addEventListener("DOMContentLoaded", function () {
         sampleBtn.addEventListener("click", () => {
             panoInput.value = "/static/images/pano_sample.jpg";
         });
+    }
+
+    // 切換樓層下拉選單時，小地圖自動切換對應官方樓層平面圖
+    const floorSelect = document.querySelector('select[name="floor"]');
+    const miniImg = document.getElementById("mini-map-img");
+    const floorImages = {
+        "B1 樓": "/static/images/floorplans/floor-B1.png",
+        "1 樓": "/static/images/floorplans/floor-1F.png",
+        "2 樓": "/static/images/floorplans/floor-2F.png",
+        "3 樓": "/static/images/floorplans/floor-3F.png",
+        "4 樓": "/static/images/floorplans/floor-4F.png",
+        "5 樓": "/static/images/floorplans/floor-5F.png"
+    };
+    function syncMiniMapFloor() {
+        if (floorSelect && miniImg) {
+            miniImg.src = floorImages[floorSelect.value] || floorImages["2 樓"];
+        }
+    }
+    if (floorSelect) {
+        syncMiniMapFloor();
+        floorSelect.addEventListener("change", syncMiniMapFloor);
     }
 });
 </script>
