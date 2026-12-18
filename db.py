@@ -86,10 +86,25 @@ def init_app(app):
                 """UPDATE rooms SET name = '一般教室', capacity = 50, room_type = '一般教室'
                    WHERE code = '管115' AND capacity = 45"""
             )
-            # 安全清理舊版假測試教室（僅在完全無預約與排課關聯時移除）
-            connection.execute(
-                """DELETE FROM rooms
-                   WHERE code IN ('A101', 'A201', '管116', '管218', '管318', '管418')
-                     AND id NOT IN (SELECT DISTINCT room_id FROM bookings WHERE room_id IS NOT NULL)
-                     AND id NOT IN (SELECT DISTINCT room_id FROM course_preferences WHERE room_id IS NOT NULL)"""
-            )
+            # 安全清理舊版假測試教室：若仍有舊測試借用或排課指向它們，先轉移至對應真實教室再移除
+            legacy_redirect = {
+                "A101": "管112",
+                "A201": "管203",
+                "管116": "管115",
+                "管218": "管215",
+                "管318": "管312",
+                "管418": "管443",
+            }
+            for old_code, new_code in legacy_redirect.items():
+                old_row = connection.execute("SELECT id FROM rooms WHERE code = ?", (old_code,)).fetchone()
+                new_row = connection.execute("SELECT id FROM rooms WHERE code = ?", (new_code,)).fetchone()
+                if old_row and new_row:
+                    connection.execute(
+                        "UPDATE bookings SET room_id = ? WHERE room_id = ?",
+                        (new_row["id"], old_row["id"]),
+                    )
+                    connection.execute(
+                        "UPDATE course_preferences SET room_id = ? WHERE room_id = ?",
+                        (new_row["id"], old_row["id"]),
+                    )
+                    connection.execute("DELETE FROM rooms WHERE id = ?", (old_row["id"],))
