@@ -2423,3 +2423,12 @@ tbody tr + tr td { border-top: 1px solid var(--border); }
         flex-direction: column;
     }
 }
+
+.demo-login { margin-top: 1.25rem; display: grid; gap: .5rem; font-size: .9rem; }
+.demo-login button {
+    display: grid; grid-template-columns: 4em 1fr auto; align-items: center;
+    width: 100%; padding: .7rem .8rem; text-align: left; cursor: pointer;
+    border: 1px solid #bdd6df; border-radius: .55rem; background: #eef6fa; color: var(--ink);
+}
+.demo-login button:hover, .demo-login button:focus-visible { background: #d9edf5; border-color: var(--accent); }
+.demo-login button span:last-child { color: var(--accent); font-size: 1.15rem; }

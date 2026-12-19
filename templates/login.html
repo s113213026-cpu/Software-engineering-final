@@ -21,13 +21,22 @@
         還沒有帳號？ <a href="{{ url_for('auth.register') }}" style="color: var(--accent); font-weight: 600;">立即註冊新帳號</a>
     </div>
 
-    <div style="margin-top: 2rem; padding: 1rem; background: #eef5f8; border-radius: 0.45rem; font-size: 0.85rem; line-height: 1.5;">
-        <strong style="color: var(--ink);">💡 內建測試帳號（各組員可直接測試）：</strong>
-        <ul style="margin: 0.4rem 0 0; padding-left: 1.2rem;">
-            <li><strong>管理員</strong>：<code>admin</code> / <code>admin1234</code>（可審核帳號、增刪教室、維護課表）</li>
-            <li><strong>教　師</strong>：<code>teacher</code> / <code>teacher1234</code>（可填報排課志願、管理自己課程）</li>
-            <li><strong>學　生</strong>：<code>demo</code> / <code>demo1234</code>（可登記借用教室與各項物品）</li>
-        </ul>
-    </div>
+    {% if request.remote_addr in ('127.0.0.1', '::1') %}
+    <section class="demo-login" aria-label="測試帳號">
+        <strong>測試帳號 · 一鍵登入</strong>
+        {% for role, account, description in [
+            ('學生', 'demo', '預約教室與物品'),
+            ('教師', 'teacher', '填報排課志願'),
+            ('管理員', 'admin', '審核借用、領還與排課')
+        ] %}
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="username" value="{{ account }}">
+            <input type="hidden" name="password" value="{{ account }}1234">
+            <button type="submit"><strong>{{ role }}</strong><span>{{ description }}</span><span aria-hidden="true">→</span></button>
+        </form>
+        {% endfor %}
+    </section>
+    {% endif %}
 </section>
 {% endblock %}
