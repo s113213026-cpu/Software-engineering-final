@@ -105,7 +105,7 @@
                     <tr>
                         <td><strong>{{ booking.code }}</strong><br>{{ booking.room_name }}</td>
                         <td>{{ booking.booking_date }}<br>{{ time_range(booking) }}</td>
-                        <td>{{ booking.borrowed_items or '無' }}</td>
+                        <td>{{ booking.borrowed_items | booking_items }}</td>
                         <td>
                             {{ status_badge(booking) }}
                             {% if booking.picked_up_at or booking.returned_at %}

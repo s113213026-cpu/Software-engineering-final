@@ -1,4 +1,5 @@
 import re
+from collections import Counter
 from collections import defaultdict
 from datetime import date, datetime
 
@@ -10,7 +11,49 @@ from db import get_db
 bp = Blueprint("bookings", __name__, url_prefix="/bookings")
 bp.before_request(verify_form_token)
 
-ITEM_CHOICES = ("鑰匙", "簡報筆", "筆電", "轉接頭")
+ITEM_CHOICES = {"簡報筆": 5, "筆電": 3, "轉接頭": 5}
+
+
+def item_counts(value):
+    return Counter(name.strip() for name in (value or "").split(",") if name.strip())
+
+
+@bp.app_template_filter("booking_items")
+def display_items(value):
+    return "、".join(f"{name} × {n}" for name, n in item_counts(value).items()) or "無"
+
+
+def available_stock(connection, start, end, exclude_id=0):
+    # Count peak simultaneous demand, not the sum of all intersecting bookings.
+    rows = connection.execute(
+        """SELECT starts_at, ends_at, borrowed_items FROM bookings
+           WHERE status IN ('待審核','已核准') AND is_returned = 0
+           AND starts_at < ? AND ends_at > ? AND id != ?""", (end, start, exclude_id))
+    changes = defaultdict(Counter)
+    for row in rows:
+        counts = item_counts(row["borrowed_items"])
+        changes[max(start, row["starts_at"])].update(counts)
+        changes[row["ends_at"]].subtract(counts)
+    used, peak = Counter(), Counter()
+    for moment in sorted(changes):
+        used.update(changes[moment])
+        peak |= used
+    return {name: max(0, total - peak[name]) for name, total in ITEM_CHOICES.items()}
+
+
+def stock_error(counts, available):
+    for name, left in available.items():
+        if counts[name] > left:
+            return f"{name}庫存不足，目前可借 {left} 件，請減少數量或更換時段。"
+
+
+@bp.get("/stock")
+@login_required
+def stock():
+    day, start, end = (request.args.get(k, "") for k in ("date", "start", "end"))
+    if not parse_date(day) or not TIME_PATTERN.fullmatch(start) or not TIME_PATTERN.fullmatch(end) or start >= end:
+        abort(400)
+    return available_stock(get_db(), f"{day} {start}", f"{day} {end}")
 WEEKDAYS = ("週一", "週二", "週三", "週四", "週五", "週六", "週日")
 TIME_PATTERN = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 ADMIN_ACTIONS = {
@@ -145,17 +188,26 @@ def create_booking():
         form = {
             "room_id": selected_room_id(rooms, request.args.get("room_id", type=int)),
             "date": selected_date.isoformat(),
-            "start": "", "end": "", "reason": "", "items": set(),
+            "start": "", "end": "", "reason": "", "items": Counter(),
         }
         return render_template("booking_form.html", rooms=rooms, form=form, item_choices=ITEM_CHOICES)
 
+    counts = Counter(request.form.getlist("items"))
+    counts["鑰匙"] = 1
+    for name, total in ITEM_CHOICES.items():
+        key = f"qty_{name}"
+        if key in request.form:
+            quantity = request.form[key]
+            if quantity not in {str(n) for n in range(total + 1)}:
+                abort(400)
+            counts[name] = int(quantity)
     form = {
         "room_id": request.form.get("room_id", type=int),
         "date": request.form.get("date", ""),
         "start": request.form.get("start", ""),
         "end": request.form.get("end", ""),
         "reason": request.form.get("reason", "").strip(),
-        "items": set(request.form.getlist("items")),
+        "items": counts,
     }
     error = validate_application(form, rooms)
     status_code = 400
@@ -180,7 +232,7 @@ def validate_application(form, rooms):
         return "請輸入有效的開始與結束時間。"
     if form["start"] >= form["end"]:
         return "結束時間必須晚於開始時間，且須在同一天。"
-    if form["items"].difference(ITEM_CHOICES):
+    if set(form["items"]).difference(ITEM_CHOICES, {"鑰匙"}):
         return "請從清單中選擇要借用的物品。"
     if len(form["reason"]) > 300:
         return "借用事由請控制在 300 字以內。"
@@ -192,7 +244,6 @@ def save_application(connection, form, user_id):
     starts_at = f"{booking_date} {form['start']}"
     ends_at = f"{booking_date} {form['end']}"
     room_id = form["room_id"]
-    items = ", ".join(item for item in ITEM_CHOICES if item in form["items"])
 
     with connection:
         connection.execute("BEGIN IMMEDIATE")
@@ -204,6 +255,10 @@ def save_application(connection, form, user_id):
             return "這個時段已有核准的借用，或你已有重疊的待審核申請。"
         if has_confirmed_course_conflict(connection, room_id, starts_at, ends_at):
             return "這個時段已有確認排課，請改選教室或時段。"
+        error = stock_error(form["items"], available_stock(connection, starts_at, ends_at))
+        if error:
+            return error
+        items = ", ".join(["鑰匙"] + [name for name in ITEM_CHOICES for _ in range(form["items"][name])])
         connection.execute(
             """INSERT INTO bookings
                (user_id, room_id, booking_date, starts_at, ends_at, borrowed_items, reason)
@@ -269,6 +324,11 @@ def review_booking(connection, booking, action, comment):
         if has_confirmed_course_conflict(connection, booking["room_id"], booking["starts_at"], booking["ends_at"]):
             return "所選教室已有重疊的確認排課，無法核准這筆申請。"
 
+        remaining = available_stock(connection, booking["starts_at"], booking["ends_at"], booking["id"])
+        error = stock_error(item_counts(booking["borrowed_items"]), remaining)
+        if error:
+            return error
+
     status = "已核准" if action == "approve" else "已退件"
     connection.execute(
         "UPDATE bookings SET status = ?, review_comment = ? WHERE id = ?",
@@ -284,6 +344,19 @@ def record_handoff(connection, booking, action, admin_username):
     if action == "pickup":
         if booking["is_picked_up"]:
             return "這筆借用已登記領用。"
+        left = Counter(ITEM_CHOICES)
+        left["鑰匙"] = 1
+        for row in connection.execute(
+            "SELECT room_id, borrowed_items FROM bookings WHERE is_picked_up = 1 AND is_returned = 0"
+        ):
+            counts = item_counts(row["borrowed_items"])
+            if row["room_id"] != booking["room_id"]:
+                counts.pop("鑰匙", None)
+            left.subtract(counts)
+
+        for name, count in item_counts(booking["borrowed_items"]).items():
+            if count > left[name]:
+                return f"{name}尚未歸還，現有數量不足，請稍後再登記領用。"
         connection.execute(
             """UPDATE bookings SET is_picked_up = 1, picked_up_at = datetime('now', 'localtime'),
                       picked_up_by = ? WHERE id = ?""",

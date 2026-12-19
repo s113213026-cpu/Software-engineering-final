@@ -25,7 +25,7 @@
         </p>
         <dl class="booking-details">
             <div><dt>申請人</dt><dd>{{ booking.applicant_name }}（{{ booking.username }}）</dd></div>
-            <div><dt>借用物品</dt><dd>{{ booking.borrowed_items or '無' }}</dd></div>
+            <div><dt>借用物品</dt><dd>{{ booking.borrowed_items | booking_items }}</dd></div>
             {% if booking.reason %}
             <div><dt>借用事由</dt><dd>{{ booking.reason }}</dd></div>
             {% endif %}

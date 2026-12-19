@@ -38,12 +38,23 @@
             </label>
         </div>
         <fieldset>
-            <legend>借用物品（可複選）</legend>
-            <div class="booking-items">
-                {% for item in item_choices %}
-                <label><input type="checkbox" name="items" value="{{ item }}" {% if item in form['items'] %}checked{% endif %}> {{ item }}</label>
+            <legend>借用物品</legend>
+            <p><strong>教室鑰匙 × 1</strong>　每間教室必備，已自動加入。</p>
+            <div class="booking-items" data-stock="{{ url_for('bookings.stock') }}">
+                {% for name,total in item_choices.items() %}
+                {% set unit = {'簡報筆':'支','筆電':'台','轉接頭':'個'}[name] %}
+                <label>{{ name }}
+                    <select name="qty_{{ name }}" data-item="{{ name }}">
+                        {% for n in range(total + 1) %}
+                        <option value="{{ n }}" {% if form['items'][name] == n %}selected{% endif %}>{{ n }} {{ unit }}</option>
+                        {% endfor %}
+                    </select>
+                    <small>總共 {{ total }} {{ unit }}</small>
+                </label>
                 {% endfor %}
             </div>
+            <p id="stock-note" aria-live="polite">選好日期和起訖時間後，會顯示可借數量。</p>
+            <script defer src="{{ url_for('static', filename='booking-stock.js') }}"></script>
         </fieldset>
         <label for="booking-reason">借用事由（選填）
             <textarea id="booking-reason" name="reason" rows="3" maxlength="300">{{ form.reason }}</textarea>
