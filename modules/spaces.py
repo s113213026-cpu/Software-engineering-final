@@ -122,6 +122,33 @@ def index():
     all_floors = _sort_floors([row["floor"] for row in db.execute("SELECT DISTINCT floor FROM rooms WHERE is_active = 1").fetchall()])
     all_types = [row["room_type"] for row in db.execute("SELECT DISTINCT room_type FROM rooms WHERE is_active = 1 ORDER BY room_type").fetchall()]
 
+    # 若為「平面圖檢視」，準備對應樓層官方平面圖與該樓層教室資料
+    highlight_id = request.args.get("highlight", type=int)
+    map_floor = selected_floor
+    floor_image = FLOOR_IMAGE_MAP.get("2 樓", "images/floorplans/floor-2F.png")
+    map_rooms = []
+
+    if view_mode == "map":
+        if highlight_id:
+            target = db.execute(
+                "SELECT floor FROM rooms WHERE id = ? AND is_active = 1", (highlight_id,)
+            ).fetchone()
+            if target:
+                map_floor = target["floor"]
+            else:
+                highlight_id = None
+        if not map_floor and all_floors:
+            map_floor = "2 樓" if "2 樓" in all_floors else all_floors[0]
+        floor_image = FLOOR_IMAGE_MAP.get(map_floor, "images/floorplans/floor-2F.png")
+        map_rooms = db.execute(
+            """SELECT id, code, name, floor, capacity, room_type, equipment, description,
+                      floor_plan_x, floor_plan_y, panorama_url
+               FROM rooms
+               WHERE floor = ? AND is_active = 1
+               ORDER BY code ASC""",
+            (map_floor,),
+        ).fetchall()
+
     return render_template(
         "spaces.html",
         rooms=rooms,
@@ -133,51 +160,25 @@ def index():
         min_capacity=min_capacity,
         sort_by=sort_by,
         view_mode=view_mode,
-        total_count=len(rooms),
+        total_count=len(map_rooms) if view_mode == "map" else len(rooms),
+        current_floor=map_floor,
+        floor_image=floor_image,
+        map_rooms=map_rooms,
+        highlight_id=highlight_id,
     )
 
 
 @bp.get("/map")
 def floor_map():
-    """管院各樓層平面圖與互動式教室位置標示。"""
-    db = get_db()
-    all_floors = _sort_floors([r["floor"] for r in db.execute(
-        "SELECT DISTINCT floor FROM rooms WHERE is_active = 1"
-    ).fetchall()])
-
-    highlight_id = request.args.get("highlight", type=int)
-    selected_floor = request.args.get("floor", "").strip()
-
-    # 若有指定 highlight 教室，僅針對開放中教室自動切換樓層
-    if highlight_id:
-        target = db.execute(
-            "SELECT floor FROM rooms WHERE id = ? AND is_active = 1", (highlight_id,)
-        ).fetchone()
-        if target:
-            selected_floor = target["floor"]
-        else:
-            highlight_id = None
-
-    if not selected_floor and all_floors:
-        selected_floor = "2 樓" if "2 樓" in all_floors else all_floors[0]
-
-    rooms = db.execute(
-        """SELECT id, code, name, floor, capacity, room_type, equipment, description,
-                  floor_plan_x, floor_plan_y, panorama_url
-           FROM rooms
-           WHERE floor = ? AND is_active = 1
-           ORDER BY code ASC""",
-        (selected_floor,),
-    ).fetchall()
-
-    return render_template(
-        "space_map.html",
-        all_floors=all_floors,
-        current_floor=selected_floor,
-        floor_image=FLOOR_IMAGE_MAP.get(selected_floor, "images/floorplans/floor-2F.png"),
-        rooms=rooms,
-        highlight_id=highlight_id,
-    )
+    """相容舊連結：統一導向空間查詢頁的「平面圖檢視」模式。"""
+    params = {"view": "map"}
+    floor = request.args.get("floor", "").strip()
+    highlight = request.args.get("highlight", type=int)
+    if floor:
+        params["floor"] = floor
+    if highlight:
+        params["highlight"] = highlight
+    return redirect(url_for("spaces.index", **params))
 
 
 # ========================================================
@@ -245,10 +246,10 @@ def admin_add():
 
     if request.method == "POST":
         code = request.form.get("code", "").strip()
-        name = request.form.get("name", "").strip()
         floor = request.form.get("floor", "").strip()
         capacity = request.form.get("capacity", "").strip()
         room_type = request.form.get("room_type", "一般教室").strip()
+        name = request.form.get("name", "").strip() or room_type
         equipment = request.form.get("equipment", "").strip()
         description = request.form.get("description", "").strip()
         panorama_url = request.form.get("panorama_url", "").strip()
@@ -279,8 +280,8 @@ def admin_add():
 
         if upload_err:
             error = upload_err
-        elif not code or not name or not floor or not capacity:
-            error = "請填寫所有必填欄位（教室編號、空間名稱、樓層、容納人數）。"
+        elif not code or not floor or not capacity or not room_type:
+            error = "請填寫所有必填欄位（教室編號、所在樓層、空間類型、容納人數）。"
         elif not capacity.isdigit() or int(capacity) <= 0:
             error = "容納人數必須是大於 0 的正整數。"
         elif not _is_valid_pano_url(panorama_url):
@@ -318,10 +319,16 @@ def admin_edit(room_id):
     form_room = room
     if request.method == "POST":
         code = request.form.get("code", "").strip()
-        name = request.form.get("name", "").strip()
         floor = request.form.get("floor", "").strip()
         capacity = request.form.get("capacity", "").strip()
         room_type = request.form.get("room_type", "一般教室").strip()
+        raw_name = request.form.get("name", "").strip()
+        if raw_name:
+            name = raw_name
+        elif room_type != room["room_type"] or room["name"] == room["room_type"]:
+            name = room_type
+        else:
+            name = room["name"]
         equipment = request.form.get("equipment", "").strip()
         description = request.form.get("description", "").strip()
         panorama_url = request.form.get("panorama_url", "").strip()
@@ -353,8 +360,8 @@ def admin_edit(room_id):
 
         if upload_err:
             error = upload_err
-        elif not code or not name or not floor or not capacity:
-            error = "請填寫所有必填欄位（教室編號、空間名稱、樓層、容納人數）。"
+        elif not code or not floor or not capacity or not room_type:
+            error = "請填寫所有必填欄位（教室編號、所在樓層、空間類型、容納人數）。"
         elif not capacity.isdigit() or int(capacity) <= 0:
             error = "容納人數必須是大於 0 的正整數。"
         elif not _is_valid_pano_url(panorama_url):

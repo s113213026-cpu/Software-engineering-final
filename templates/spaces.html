@@ -8,20 +8,17 @@
         <h1>管院空間查詢</h1>
         <p class="muted">免登入即可查閱所有教學、演講、電腦及研討教室之硬體規格、容納人數與設備清單。</p>
     </div>
+    {% if g.user and g.user.role == 'admin' %}
     <div class="header-action-group">
-        {% if g.user and g.user.role == 'admin' %}
         <a href="{{ url_for('spaces.admin_list') }}" class="btn-admin-manage">
             <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             進入教室維護後台
         </a>
-        {% endif %}
-        <a href="{{ url_for('spaces.floor_map') }}" class="btn-map-shortcut">
-            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-            管院大樓平面圖導覽
-        </a>
     </div>
+    {% endif %}
 </div>
 
+{% if view_mode != 'map' %}
 <!-- 多條件篩選工具列 -->
 <section class="filter-panel" aria-label="空間篩選">
     <form method="get" class="filter-form">
@@ -87,28 +84,195 @@
         </div>
     </form>
 </section>
+{% endif %}
 
-<!-- 狀態列：顯示筆數與切換模式 -->
+<!-- 狀態列：顯示筆數與三合一檢視切換（卡片 / 清單 / 平面圖） -->
 <div class="view-toolbar">
     <div class="result-count">
+        {% if view_mode == 'map' %}
+        目前顯示 <strong>{{ current_floor }}</strong> 平面配置圖（共 <strong>{{ total_count }}</strong> 間教室）
+        {% else %}
         共找到 <strong>{{ total_count }}</strong> 間符合條件的空間
         {% if q or selected_floor or selected_type or min_capacity %}
         <span class="filter-tags-hint">（已套用過濾條件）</span>
         {% endif %}
+        {% endif %}
     </div>
     <div class="view-switch">
         <a href="{{ url_for('spaces.index', q=q, floor=selected_floor, type=selected_type, capacity=min_capacity, sort=sort_by, view='grid') }}"
-           class="view-btn {% if view_mode != 'table' %}active{% endif %}">
+           class="view-btn {% if view_mode not in ('table', 'map') %}active{% endif %}">
            ■ 卡片檢視
         </a>
         <a href="{{ url_for('spaces.index', q=q, floor=selected_floor, type=selected_type, capacity=min_capacity, sort=sort_by, view='table') }}"
            class="view-btn {% if view_mode == 'table' %}active{% endif %}">
            ≡ 清單檢視
         </a>
+        <a href="{{ url_for('spaces.index', floor=selected_floor, view='map') }}"
+           class="view-btn {% if view_mode == 'map' %}active{% endif %}">
+           <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+           平面圖檢視
+        </a>
     </div>
 </div>
 
-{% if rooms %}
+{% if view_mode == 'map' %}
+<!-- 樓層切換導覽列 -->
+<div class="floor-selector-bar">
+    <span class="floor-label">選擇檢視樓層：</span>
+    <div class="floor-tabs">
+        {% for f in all_floors %}
+        <a href="{{ url_for('spaces.index', view='map', floor=f) }}"
+           class="floor-tab {% if current_floor == f %}active{% endif %}">
+           {{ f }}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="map-layout map-layout-wide">
+    <!-- 平面圖主畫布區域 -->
+    <div class="map-viewport-card">
+        <div class="map-viewport-header">
+            <span class="map-title-badge">目前位置：<strong>{{ current_floor }} 平面配置圖</strong></span>
+            <span class="map-legend">
+                <span class="legend-item"><span class="legend-dot active-dot"></span> 教室位置標記</span>
+                <span class="legend-item"><span class="legend-dot hall-dot"></span> 走廊與公共空間</span>
+            </span>
+        </div>
+
+        <div class="map-container map-container-official" id="map-container">
+            <img src="{{ url_for('static', filename=floor_image) }}"
+                 alt="國立暨南國際大學管理學院 {{ current_floor }} 樓層平面導覽圖"
+                 class="official-floor-img"
+                 draggable="false">
+
+            {% for r in map_rooms %}
+            <div class="map-pin-marker {% if highlight_id == r.id %}selected-pin{% endif %}"
+                 id="pin-{{ r.id }}"
+                 style="left: {{ r.floor_plan_x }}%; top: {{ r.floor_plan_y }}%;"
+                 data-room-id="{{ r.id }}"
+                 data-code="{{ r.code }}"
+                 data-name="{{ r.name }}"
+                 data-type="{{ r.room_type }}"
+                 data-capacity="{{ r.capacity }}"
+                 data-equipment="{{ r.equipment or '無特殊設備' }}"
+                 data-desc="{{ r.description or '管院標準教學研討空間。' }}"
+                 data-detail-url="{{ url_for('spaces.detail', room_id=r.id) }}"
+                 data-book-url="{{ url_for('bookings.index', room_id=r.id) }}">
+                <div class="pin-dot"></div>
+                <div class="pin-tag">{{ r.code }}</div>
+                <div class="pin-tooltip">
+                    <strong>{{ r.code }} {{ r.name }}</strong>
+                    <span>{{ r.room_type }} ‧ {{ r.capacity }}人</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="map-footer-hint">
+            <strong>使用技巧：</strong>點擊平面圖上的圓點或下方教室清單，即可即時切換顯示該教室的詳細規格與 360 預約入口。
+        </div>
+    </div>
+
+    <!-- 下方雙欄：選取教室檢查卡與該樓層清單 -->
+    <aside class="map-inspector-col">
+        <div class="sidebar-card active-room-card" id="room-inspector-card">
+            <div class="inspector-badge-row">
+                <span class="badge floor-badge" id="insp-floor">{{ current_floor }}</span>
+                <span class="badge type-badge" id="insp-type">教室類型</span>
+                <span class="badge capacity-badge" id="insp-capacity">容納人數</span>
+            </div>
+
+            <h2 class="insp-title" id="insp-title">請選取地圖上的教室</h2>
+            <div class="insp-code-highlight" id="insp-code">-</div>
+
+            <p class="insp-desc" id="insp-desc">點擊地圖上的紅點或右側清單查看詳細資訊。</p>
+
+            <div class="insp-equipment-box">
+                <span class="equipment-label">硬體設施：</span>
+                <p id="insp-equipment" class="insp-equipment-text">投影機、講台等設備</p>
+            </div>
+
+            <div class="insp-action-buttons">
+                <a href="#" id="insp-detail-btn" class="btn-detail-large">進入 360° 詳細頁</a>
+                <a href="#" id="insp-book-btn" class="btn-book-large">立即預約借用</a>
+            </div>
+        </div>
+
+        <div class="sidebar-card floor-rooms-list-card">
+            <h3>{{ current_floor }} 教室清單（共 {{ map_rooms|length }} 間）</h3>
+            {% if map_rooms %}
+            <div class="floor-room-buttons">
+                {% for r in map_rooms %}
+                <button type="button"
+                        class="room-quick-btn {% if highlight_id == r.id %}active{% endif %}"
+                        data-target-id="{{ r.id }}">
+                    <div class="btn-left">
+                        <strong>{{ r.code }}</strong>
+                        <span class="btn-room-name">{{ r.name }}</span>
+                    </div>
+                    <span class="btn-room-cap">{{ r.capacity }} 人</span>
+                </button>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="muted">該樓層目前尚無登記之教室。</p>
+            {% endif %}
+        </div>
+    </aside>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const pins = document.querySelectorAll(".map-pin-marker");
+    const quickBtns = document.querySelectorAll(".room-quick-btn");
+    const inspTitle = document.getElementById("insp-title");
+    const inspCode = document.getElementById("insp-code");
+    const inspType = document.getElementById("insp-type");
+    const inspCapacity = document.getElementById("insp-capacity");
+    const inspDesc = document.getElementById("insp-desc");
+    const inspEquipment = document.getElementById("insp-equipment");
+    const inspDetailBtn = document.getElementById("insp-detail-btn");
+    const inspBookBtn = document.getElementById("insp-book-btn");
+
+    function selectRoom(roomId) {
+        let selectedPin = null;
+        pins.forEach(pin => {
+            if (pin.getAttribute("data-room-id") === String(roomId)) {
+                pin.classList.add("selected-pin");
+                selectedPin = pin;
+            } else {
+                pin.classList.remove("selected-pin");
+            }
+        });
+        quickBtns.forEach(btn => {
+            btn.classList.toggle("active", btn.getAttribute("data-target-id") === String(roomId));
+        });
+        if (selectedPin) {
+            inspTitle.textContent = selectedPin.getAttribute("data-name");
+            inspCode.textContent = selectedPin.getAttribute("data-code");
+            inspType.textContent = selectedPin.getAttribute("data-type");
+            inspCapacity.textContent = `容納 ${selectedPin.getAttribute("data-capacity")} 人`;
+            inspDesc.textContent = selectedPin.getAttribute("data-desc");
+            inspEquipment.textContent = selectedPin.getAttribute("data-equipment");
+            inspDetailBtn.href = selectedPin.getAttribute("data-detail-url");
+            inspBookBtn.href = selectedPin.getAttribute("data-book-url");
+        }
+    }
+
+    pins.forEach(pin => pin.addEventListener("click", () => selectRoom(pin.getAttribute("data-room-id"))));
+    quickBtns.forEach(btn => btn.addEventListener("click", () => selectRoom(btn.getAttribute("data-target-id"))));
+
+    const initialTarget = "{{ highlight_id or '' }}";
+    if (initialTarget && document.getElementById("pin-" + initialTarget)) {
+        selectRoom(initialTarget);
+    } else if (pins.length > 0) {
+        selectRoom(pins[0].getAttribute("data-room-id"));
+    }
+});
+</script>
+
+{% elif rooms %}
     {% if view_mode == 'table' %}
     <!-- 表格檢視 -->
     <div class="table-wrap">

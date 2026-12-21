@@ -32,16 +32,24 @@
             <div class="form-grid-2">
                 <label>
                     教室編號 / 代碼 <span class="required">*</span>
-                    <input type="text" name="code" value="{{ room.code if room else '' }}" required placeholder="如：管268、管115、A101">
+                    <input type="text" name="code" value="{{ room.code if room else '' }}" required placeholder="如：管268、管115、管501">
                 </label>
 
                 <label>
-                    空間名稱 <span class="required">*</span>
-                    <input type="text" name="name" value="{{ room.name if room else '' }}" required placeholder="如：階梯演講廳、專業電腦教室">
+                    空間類型 <span class="required">*</span>
+                    <select name="room_type" required>
+                        <option value="一般教室" {% if room and room.room_type == '一般教室' %}selected{% endif %}>一般教室</option>
+                        <option value="階梯教室" {% if room and room.room_type == '階梯教室' %}selected{% endif %}>階梯教室</option>
+                        <option value="個案教室" {% if room and room.room_type == '個案教室' %}selected{% endif %}>個案教室</option>
+                        <option value="研討室" {% if room and room.room_type == '研討室' %}selected{% endif %}>研討室</option>
+                        <option value="會議室" {% if room and room.room_type == '會議室' %}selected{% endif %}>會議室</option>
+                        <option value="會議廳" {% if room and room.room_type == '會議廳' %}selected{% endif %}>會議廳</option>
+                        <option value="電腦教室" {% if room and room.room_type == '電腦教室' %}selected{% endif %}>電腦教室</option>
+                    </select>
                 </label>
             </div>
 
-            <div class="form-grid-3">
+            <div class="form-grid-2" style="margin-top: 0.8rem;">
                 <label>
                     所在樓層 <span class="required">*</span>
                     <select name="floor" required>
@@ -50,17 +58,6 @@
                         <option value="2 樓" {% if room and room.floor == '2 樓' %}selected{% endif %}>2 樓</option>
                         <option value="3 樓" {% if room and room.floor == '3 樓' %}selected{% endif %}>3 樓</option>
                         <option value="4 樓" {% if room and room.floor == '4 樓' %}selected{% endif %}>4 樓</option>
-                    </select>
-                </label>
-
-                <label>
-                    空間類型 <span class="required">*</span>
-                    <select name="room_type" required>
-                        <option value="一般教室" {% if room and room.room_type == '一般教室' %}selected{% endif %}>一般教室</option>
-                        <option value="階梯教室" {% if room and room.room_type == '階梯教室' %}selected{% endif %}>階梯教室</option>
-                        <option value="電腦教室" {% if room and room.room_type == '電腦教室' %}selected{% endif %}>電腦教室</option>
-                        <option value="研討室" {% if room and room.room_type == '研討室' %}selected{% endif %}>研討室</option>
-                        <option value="個案教室" {% if room and room.room_type == '個案教室' %}selected{% endif %}>個案教室</option>
                     </select>
                 </label>
 
