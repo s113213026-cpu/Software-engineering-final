@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}權限不足{% endblock %}
+
+{% block content %}
+<section class="login-panel" style="text-align: center; max-width: 30rem;">
+    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;" aria-hidden="true">🔒</div>
+    <h1 style="font-size: 1.75rem; margin-bottom: 0.6rem;">權限不足</h1>
+    <p class="muted" style="margin-bottom: 1.5rem;">
+        您目前的帳號身分無法存取此功能。<br>
+        志願排課系統僅限<strong>任課教師</strong>與<strong>系統管理員</strong>使用；後台管理頁面僅限<strong>系統管理員</strong>使用。
+    </p>
+    <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="{{ url_for('home') }}" class="hero-btn hero-btn-primary" style="border: 1px solid var(--border);">返回首頁</a>
+        {% if g.user %}
+        <form method="post" action="{{ url_for('auth.logout') }}" style="margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="login">
+            <button type="submit" style="background: var(--accent); color: #fff; border: 1px solid var(--accent); padding: 0.65rem 1.2rem;">切換帳號登入</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -2432,3 +2432,80 @@ tbody tr + tr td { border-top: 1px solid var(--border); }
 }
 .demo-login button:hover, .demo-login button:focus-visible { background: #d9edf5; border-color: var(--accent); }
 .demo-login button span:last-child { color: var(--accent); font-size: 1.15rem; }
+
+
+/* ========================================================
+   權限不足與共用提示彈窗 (Modal)
+   ======================================================== */
+.perm-modal-backdrop {
+    display: none;
+    position: fixed;
+    z-index: 10000;
+    inset: 0;
+    background: rgba(31, 24, 19, 0.52);
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.perm-modal-dialog {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 0.85rem;
+    padding: 1.75rem;
+    width: 100%;
+    max-width: 26rem;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(31, 24, 19, 0.24);
+}
+
+.perm-modal-icon {
+    font-size: 2.3rem;
+    margin-bottom: 0.4rem;
+}
+
+.perm-modal-dialog h2 {
+    margin: 0 0 0.6rem;
+    color: var(--ink);
+    font-size: 1.35rem;
+}
+
+.perm-modal-msg {
+    margin: 0 0 1.35rem;
+    color: var(--muted);
+    font-size: 0.94rem;
+    line-height: 1.65;
+}
+
+.perm-modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.perm-btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+    border: 1px solid var(--accent);
+    padding: 0.55rem 1.15rem;
+    border-radius: 0.45rem;
+    font-weight: 700;
+}
+
+.perm-btn-primary:hover {
+    filter: brightness(0.92);
+}
+
+.perm-btn-secondary {
+    background: #f4efe9;
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 0.55rem 1.15rem;
+    border-radius: 0.45rem;
+    font-weight: 700;
+}
+
+.perm-btn-secondary:hover {
+    background: #e9dfd5;
+}

@@ -90,7 +90,7 @@
         </ul>
     </a>
 
-    <a class="module portal-module-card" href="{{ url_for('scheduling.index') }}">
+    <a class="module portal-module-card" href="{{ url_for('scheduling.index') }}" {% if g.user and g.user.role == 'user' %}data-require-teacher="1"{% endif %}>
         <div class="module-top-row">
             <span class="module-tag tag-teacher">教師／管理員</span>
             <span class="module-arrow" aria-hidden="true">→</span>

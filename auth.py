@@ -144,6 +144,49 @@ def register():
     return render_template("register.html", error=error, success=success)
 
 
+@bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if g.user is not None:
+        return redirect(url_for("home"))
+
+    error = None
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip()
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not username or not email or not new_password or not confirm_password:
+            error = "請完整填寫帳號、註冊信箱與新密碼。"
+        elif len(new_password) < 4:
+            error = "新密碼長度至少需 4 個字元。"
+        elif new_password != confirm_password:
+            error = "兩次輸入的新密碼不一致，請重新確認。"
+        else:
+            db = get_db()
+            user = db.execute(
+                "SELECT id, email, status FROM users WHERE username = ?", (username,)
+            ).fetchone()
+            if (
+                user is None
+                or not (user["email"] or "").strip()
+                or user["email"].strip().lower() != email.lower()
+            ):
+                error = "帳號或註冊信箱不符，請確認輸入資料；若忘記信箱請洽管院管理員協助重設。"
+            elif user["status"] == "rejected":
+                error = "此帳號已被停用或未通過審核，請洽管院管理員。"
+            else:
+                with db:
+                    db.execute(
+                        "UPDATE users SET password_hash = ? WHERE id = ?",
+                        (generate_password_hash(new_password), user["id"]),
+                    )
+                flash("密碼已成功重設，請使用新密碼登入。", "success")
+                return redirect(url_for("auth.login"))
+
+    return render_template("forgot_password.html", error=error)
+
+
 @bp.route("/admin/users", methods=["GET", "POST"])
 @admin_required
 def admin_users():
@@ -155,14 +198,28 @@ def admin_users():
         if action == "approve":
             with db:
                 db.execute("UPDATE users SET status = 'approved' WHERE id = ?", (target_user_id,))
+            flash("已核准該帳號。", "success")
         elif action == "reject":
             with db:
                 db.execute("UPDATE users SET status = 'rejected' WHERE id = ?", (target_user_id,))
+            flash("已駁回／停用該帳號。", "success")
         elif action == "change_role":
             new_role = request.form.get("new_role")
             if new_role in ("admin", "teacher", "user"):
                 with db:
                     db.execute("UPDATE users SET role = ? WHERE id = ?", (new_role, target_user_id))
+                flash("已更新使用者角色。", "success")
+        elif action == "reset_password":
+            new_password = request.form.get("new_password", "")
+            if len(new_password) < 4:
+                flash("重設失敗：新密碼長度至少需 4 個字元。", "error")
+            else:
+                with db:
+                    db.execute(
+                        "UPDATE users SET password_hash = ? WHERE id = ?",
+                        (generate_password_hash(new_password), target_user_id),
+                    )
+                flash("已成功協助使用者重設密碼。", "success")
         return redirect(url_for("auth.admin_users"))
 
     users = db.execute(
@@ -173,5 +230,8 @@ def admin_users():
 
 @bp.post("/logout")
 def logout():
+    next_page = request.form.get("next", "")
     session.clear()
+    if next_page == "login":
+        return redirect(url_for("auth.login"))
     return redirect(url_for("home"))

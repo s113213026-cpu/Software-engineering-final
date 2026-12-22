@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS course_preferences (
     course_name TEXT NOT NULL,                                       -- 課程名稱
     course_code TEXT DEFAULT '',                                     -- 課程代碼
     day_of_week INTEGER NOT NULL DEFAULT 1,                          -- 星期 (1-7)
+    week_pattern TEXT NOT NULL DEFAULT 'all',                        -- 'all': 每週, 'odd': 單週, 'even': 雙週
     starts_at TEXT NOT NULL,                                         -- 開始時段 (HH:MM 或 YYYY-MM-DD HH:MM)
     ends_at TEXT NOT NULL,                                           -- 結束時段 (HH:MM 或 YYYY-MM-DD HH:MM)
     status TEXT NOT NULL DEFAULT '待確認',                            -- '待確認', '已確認', '衝堂衝突'

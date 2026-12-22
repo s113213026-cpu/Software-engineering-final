@@ -36,6 +36,16 @@ def init_app(app):
         ]
 
         with connection:
+            # 確保既有資料庫的 course_preferences 具備 week_pattern 欄位（支援單／雙週排課）
+            cp_cols = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(course_preferences)").fetchall()
+            }
+            if "week_pattern" not in cp_cols:
+                connection.execute(
+                    "ALTER TABLE course_preferences ADD COLUMN week_pattern TEXT NOT NULL DEFAULT 'all'"
+                )
+
             for username, pwd, name, role, status, email in preset_users:
                 existing = connection.execute(
                     "SELECT id FROM users WHERE username = ?", (username,)
