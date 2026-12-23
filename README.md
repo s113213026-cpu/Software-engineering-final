@@ -1,66 +1,54 @@
-# 管院空間與課程｜學期專案骨架
+# 國立暨南國際大學管理學院｜空間與課程資源入口系統
 
-三個模組放在同一個 Git 儲存庫，各組員分別開發自己的模組，共用登入與 SQLite 資料庫。全組使用 Python 3.10+（建議 Python 3.14.7）和 Flask 3.1.3，套件完整版本清單在 `requirements.txt`。
+本專案為軟體工程學期期末專案，由三位組員共同開發並整合於同一個 Git 儲存庫。系統整合「**管院空間查詢**」、「**空間/物品預約借用**」與「**志願排課管理**」三大模組，共用統一的帳號審核機制與 SQLite 資料庫（定義於 `schema.sql`）。
+
+* **開發環境**：Python 3.10+（建議 Python 3.14.7）、Flask 3.1.3（完整依賴見 `requirements.txt`）
+* **GitHub Repository**：`https://github.com/s113213026-cpu/Software-engineering-final`
+
+---
 
 ## 本機快速啟動
 
-在專案目錄下執行以下指令：
+在專案目錄下執行以下指令（Windows 亦可直接雙擊 `start.bat`）：
 
 ```bash
 python start.py
 ```
 
-* Windows 亦可直接雙擊 `start.bat`。
-* 啟動程式會自動建立 `.venv` 虛擬環境，並依 `requirements.txt` 安裝相依套件。
-* 啟動完成後，在瀏覽器打開：`http://127.0.0.1:5000/`
+啟動腳本會自動建立 `.venv` 虛擬環境、安裝 `requirements.txt` 套件並依 `schema.sql` 初始化 `instance/portal.sqlite3`。啟動完成後打開瀏覽器進入：**`http://127.0.0.1:5000/`**
 
-### 內建測試帳號（各組員開發與測試直接使用）
+### 內建測試帳號（亦支援本機登入頁一鍵登入與前台註冊審核）
 
 | 身分 | 帳號 | 密碼 | 具備權限 / 適用功能 |
 | --- | --- | --- | --- |
-| **系統管理員** | `admin` | `admin1234` | 審核帳號、教室增刪修改、借用審核與物品領還註記、課表衝突調度 |
-| **專任教師** | `teacher` | `teacher1234` | 填報與管理自己的排課志願 |
-| **一般使用者/學生** | `demo` | `demo1234` | 查詢教室、登記借用教室與物品 |
+| **系統管理員** | `admin` | `admin1234` | 帳號審核、教室增刪修改、借用審核與領還註記、全院課表拖曳調度 |
+| **專任教師** | `teacher` | `teacher1234` | 填報與管理個人排課志願、查詢空間與申請借用 |
+| **學生 / 一般使用者** | `demo` | `demo1234` | 免登入/登入查詢空間、登記借用教室與多項設備物品 |
 
-亦支援前台自行註冊（需管理員至「帳號審核」頁面點擊通過）。
-
----
-
-## 模組分工與責任邊界
-
-| 模組名稱 | 負責人 | 程式入口 | 畫面範本 | 說明 |
-| --- | --- | --- | --- | --- |
-| **管院空間查詢模組** | 組員 A | `modules/spaces.py` | `templates/spaces.html` | 免登入瀏覽空間、360 全景瀏覽 (Pannellum)、管院平面圖標示、管理員教室 CRUD |
-| **空間/物品預約借用模組** | 組員 B | `modules/bookings.py` | `templates/bookings.html` | 登入借用登記 (空間+多項物品)、週日曆狀況檢視、管理員審核與領用歸還註記 |
-| **志願排課模組** | 組員 C | `modules/scheduling.py` | `templates/scheduling.html` | 教師志願登記、清單管理、管理員排課日曆檢視、衝突清單、拖曳調課 |
+> 前台 `/register` 支援新帳號註冊（預設為待審核狀態），須由管理員登入後至「帳號審核」頁面核准開通。
 
 ---
 
-## 共用架構與開發規範
+## 核心功能與操作方式
 
-1. **權限控管 (`auth.py`)**：
-   - `@login_required`：需登入頁面（未登入導向 `/login`）。
-   - `@admin_required`：僅限管理員存取。
-   - `@teacher_required`：僅限教師或管理員存取。
-   - 取得當前使用者資訊：`g.user["id"]`, `g.user["username"]`, `g.user["name"]`, `g.user["role"]`。
-2. **資料庫存取 (`db.get_db()`)**：
-   - 資料庫定義於 `schema.sql`，第一次啟動會在 `instance/portal.sqlite3` 自動建表並注入真實教室與測試帳號。
-   - `bookings` 表已有 `borrowed_items`, `reason`, `review_comment`, `is_picked_up`, `is_returned` 等完整欄位。
-   - `course_preferences` 表已有 `day_of_week`, `starts_at`, `ends_at`, `status` 等完整欄位。
-3. **時段格式統一**：
-   - 日期：`YYYY-MM-DD`
-   - 時間：`YYYY-MM-DD HH:MM`（或排課之每日時段 `HH:MM`）。
+### 1. 管院空間查詢模組（免登入公開）
+* **多條件篩選與三合一檢視（`/spaces/`）**：依關鍵字、樓層（B1～4 樓）、空間類型、容納人數篩選，支援「**卡片檢視**」、「**清單檢視**」與「**平面圖檢視**」快速切換，並可直接點擊卡片上的設備標籤快篩。
+* **管院官方平面圖（`/spaces/?view=map`）**：採用暨大管院官網 B1～5F 官方平面導覽圖，精準標示 40 間真實教室位置，點擊地圖紅點或下方清單可雙向高亮聯動。
+* **教室詳細頁與 360° 全景（`/spaces/<id>`）**：內建本地化 Pannellum 360° 全景瀏覽器（支援旋轉、縮放、全螢幕），右側同步整合顯示該教室近期已核准借用與排課時段，並提供一鍵跳轉預約借用。
+* **管理員教室維護後台（`/spaces/admin`）**：管理員可新增、編輯、停用與刪除教室；表單內建動態官方小地圖點擊選座標、支援直接上傳 360 照片檔，並具備重複編號防呆與刪除關聯筆數提醒。
+
+### 2. 空間/物品預約借用模組（需登入）
+* **週曆查詢與申請（`/bookings/`、`/bookings/new`）**：以週為單位檢視各教室借用與排課佔用狀態，可線上登記空間、日期、時段與多項借用物品（自動附帶鑰匙並檢核共用設備庫存），自動阻擋與已核准借用或已確認排課重疊之時段。
+* **管理員審核與領還追蹤（`/bookings/admin`）**：支援核准／退件並填寫審核意見，以及領用鑰匙物品借出註記與歸還確認。
+
+### 3. 志願排課模組（需登入）
+* **教師志願管理（`/scheduling/`）**：教師可新增、修改、刪除並以清單檢視自己的排課志願。
+* **管理員全院排課與拖曳調課**：管理員可檢視並調整所有課程、指派教師，透過週日曆掌握全院排課狀態、即時列出同教室／同教師衝突課程清單，並直接以滑鼠 Drag & Drop 拖曳修改上課時間。
 
 ---
 
-## Git 協同開發與 Commit 規範（助教評分重點）
+## 系統架構與資料庫設計
 
-1. **分支規範**：請勿直接往 `main` 分支 push！
-   - 空間查詢：`feature/spaces-query`
-   - 預約借用：`feature/spaces-booking`
-   - 志願排課：`feature/course-scheduling`
-2. **Commit 訊息格式**：
-   - `feat(模組): 新增功能說明`
-   - `fix(模組): 修復問題說明`
-   - `docs: 更新文檔說明`
-3. 完成階段性功能後推送到 GitHub，並開立 **Pull Request (PR)** 經組員審核後合併至 `main`。
+* **架構**：採 Flask Application Factory（`app.py`）搭配 Blueprint 模組化分工（`auth.py`、`modules/spaces.py`、`modules/bookings.py`、`modules/scheduling.py`）。
+* **統一資料庫（`schema.sql` / `db.py`）**：透過 `db.get_db()` 存取統一 SQLite 資料庫並開啟外鍵約束（`PRAGMA foreign_keys = ON`），包含 `users`、`rooms`、`bookings`、`course_preferences` 四張核心關聯資料表。
+* **安全與權限機制**：全面採用參數化 SQL 查詢防 SQL Injection、Jinja2 自動跳脫防 XSS、表單 CSRF Token 驗證、密碼雜湊儲存，以及 `@login_required`、`@admin_required`、`@teacher_required` 角色權限防護。
