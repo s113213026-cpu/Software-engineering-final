@@ -30,7 +30,7 @@
             <nav aria-label="模組導覽">
                 <a href="{{ url_for('spaces.index') }}" {% if request.blueprint == 'spaces' and not (request.endpoint and 'spaces.admin' in request.endpoint) %}aria-current="page"{% endif %}>空間查詢</a>
                 <a href="{{ url_for('bookings.index') }}" {% if request.blueprint == 'bookings' %}aria-current="page"{% endif %}>預約借用</a>
-                <a href="{{ url_for('scheduling.index') }}" {% if request.blueprint == 'scheduling' %}aria-current="page"{% endif %}>志願排課</a>
+                <a href="{{ url_for('scheduling.index') }}" {% if request.blueprint == 'scheduling' %}aria-current="page"{% endif %} {% if g.user and g.user.role == 'user' %}data-require-teacher="1"{% endif %}>志願排課</a>
                 {% if g.user and g.user.role == 'admin' %}
                 <a href="{{ url_for('spaces.admin_list') }}" {% if request.endpoint and 'spaces.admin' in request.endpoint %}aria-current="page"{% endif %}>教室維護</a>
                 <a href="{{ url_for('auth.admin_users') }}" {% if request.endpoint == 'auth.admin_users' %}aria-current="page"{% endif %}>帳號審核</a>
@@ -62,5 +62,50 @@
     <main class="container">
         {% block content %}{% endblock %}
     </main>
+
+    {% if g.user and g.user.role == 'user' %}
+    <div id="teacherOnlyModal" class="perm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="permModalTitle">
+        <div class="perm-modal-dialog">
+            <div class="perm-modal-icon" aria-hidden="true">🔒</div>
+            <h2 id="permModalTitle">權限不足</h2>
+            <p class="perm-modal-msg">
+                <strong>志願排課系統</strong>僅限<strong>任課教師</strong>與<strong>系統管理員</strong>使用。<br>
+                您目前登入的身分為「學生」，可使用「空間查詢」與「預約借用」功能。
+            </p>
+            <div class="perm-modal-actions">
+                <button type="button" class="perm-btn-secondary" onclick="closePermModal()">我知道了</button>
+                <form method="post" action="{{ url_for('auth.logout') }}" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="login">
+                    <button type="submit" class="perm-btn-primary">切換帳號登入</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+    function openPermModal() {
+        const m = document.getElementById('teacherOnlyModal');
+        if (m) m.style.display = 'flex';
+    }
+    function closePermModal() {
+        const m = document.getElementById('teacherOnlyModal');
+        if (m) m.style.display = 'none';
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('[data-require-teacher="1"]').forEach(function(el) {
+            el.addEventListener('click', function(e) {
+                e.preventDefault();
+                openPermModal();
+            });
+        });
+        const modal = document.getElementById('teacherOnlyModal');
+        if (modal) {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closePermModal();
+            });
+        }
+    });
+    </script>
+    {% endif %}
 </body>
 </html>

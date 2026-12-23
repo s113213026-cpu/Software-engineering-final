@@ -95,6 +95,7 @@ def has_conflict(connection, room_id, starts_at, ends_at, pending_for=None):
 
 
 def course_slots(connection, room_id, day):
+    week_parity = "odd" if day.isocalendar().week % 2 == 1 else "even"
     return connection.execute(
         """SELECT time(starts_at) AS start_time, time(ends_at) AS end_time, status
            FROM course_preferences
@@ -102,12 +103,13 @@ def course_slots(connection, room_id, day):
              AND status IN ('待確認', '已確認', '衝堂衝突')
              AND time(starts_at) < time(ends_at)
              AND (
-                (length(starts_at) <= 8 AND length(ends_at) <= 8 AND day_of_week = ?)
+                (length(starts_at) <= 8 AND length(ends_at) <= 8 AND day_of_week = ?
+                    AND (week_pattern = 'all' OR week_pattern = ?))
                 OR (length(starts_at) > 8 AND length(ends_at) > 8
                     AND date(starts_at) = ? AND date(ends_at) = ?)
              )
            ORDER BY start_time, end_time, id""",
-        (room_id, day.isoweekday(), day.isoformat(), day.isoformat()),
+        (room_id, day.isoweekday(), week_parity, day.isoformat(), day.isoformat()),
     ).fetchall()
 
 

@@ -1,11 +1,35 @@
 import secrets
-from datetime import date
+from datetime import date, timedelta
 
 from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for, abort, jsonify
 from auth import admin_required, teacher_required
 from db import get_db
 
 bp = Blueprint("scheduling", __name__, url_prefix="/scheduling")
+
+VALID_WEEK_PATTERNS = {"all", "odd", "even"}
+WEEK_PATTERN_LABELS = {"all": "每週", "odd": "單週", "even": "雙週"}
+
+
+def normalize_week_pattern(value):
+    val = (value or "all").strip().lower()
+    return val if val in VALID_WEEK_PATTERNS else "all"
+
+
+def patterns_overlap(p1, p2):
+    """單週與雙週錯開不上同一週，其餘組合皆可能重疊。"""
+    p1 = normalize_week_pattern(p1)
+    p2 = normalize_week_pattern(p2)
+    return {p1, p2} != {"odd", "even"}
+
+
+def date_matches_pattern(target_date, pattern):
+    """依 ISO 週次奇偶判定該日期是否屬於此課程的上課週。"""
+    pattern = normalize_week_pattern(pattern)
+    if pattern == "all":
+        return True
+    iso_week = target_date.isocalendar().week
+    return (iso_week % 2 == 1) if pattern == "odd" else (iso_week % 2 == 0)
 
 
 def get_approved_bookings(db):
@@ -133,8 +157,12 @@ def detect_conflicts(courses, approved_bookings=None):
             c1 = p1["course"]
             c2 = p2["course"]
 
-            # 必須是同一個星期幾
+            # 必須是同一個星期幾，且單／雙週有重疊（單週與雙週可錯開不衝堂）
             if c1["day_of_week"] != c2["day_of_week"]:
+                continue
+            p1_pat = normalize_week_pattern(c1["week_pattern"] if "week_pattern" in c1.keys() else "all")
+            p2_pat = normalize_week_pattern(c2["week_pattern"] if "week_pattern" in c2.keys() else "all")
+            if not patterns_overlap(p1_pat, p2_pat):
                 continue
 
             if p1["start_m"] is None or p1["end_m"] is None or p2["start_m"] is None or p2["end_m"] is None:
@@ -148,7 +176,7 @@ def detect_conflicts(courses, approved_bookings=None):
                     conflict_ids.add(c2["id"])
                     conflict_details.append({
                         "type": "教室衝突",
-                        "desc": f"週{c1['day_of_week']} [{c1['room_code']}] 教室撞期：{c1['course_name']} ({c1['starts_at']}-{c1['ends_at']}) 與 {c2['course_name']} ({c2['starts_at']}-{c2['ends_at']})"
+                        "desc": f"週{c1['day_of_week']} [{c1['room_code']}] 教室撞期：{c1['course_name']}({WEEK_PATTERN_LABELS[p1_pat]} {c1['starts_at']}-{c1['ends_at']}) 與 {c2['course_name']}({WEEK_PATTERN_LABELS[p2_pat]} {c2['starts_at']}-{c2['ends_at']})"
                     })
 
                 # 衝突 2: 同老師衝堂 (同一位老師分身乏術)
@@ -157,14 +185,15 @@ def detect_conflicts(courses, approved_bookings=None):
                     conflict_ids.add(c2["id"])
                     conflict_details.append({
                         "type": "教師衝堂",
-                        "desc": f"週{c1['day_of_week']} [{c1['teacher_name']}] 老師撞期：{c1['course_name']} ({c1['starts_at']}-{c1['ends_at']}) 與 {c2['course_name']} ({c2['starts_at']}-{c2['ends_at']})"
+                        "desc": f"週{c1['day_of_week']} [{c1['teacher_name']}] 老師撞期：{c1['course_name']}({WEEK_PATTERN_LABELS[p1_pat]} {c1['starts_at']}-{c1['ends_at']}) 與 {c2['course_name']}({WEEK_PATTERN_LABELS[p2_pat]} {c2['starts_at']}-{c2['ends_at']})"
                     })
 
-    # 衝突 3: 檢查是否與已核准的空間借用撞期（借用影響排課）
+    # 衝突 3: 檢查是否與已核准的空間借用撞期（借用影響排課，並核對單／雙週）
     if approved_bookings:
         for b in approved_bookings:
             try:
-                b_dow = date.fromisoformat(b["booking_date"]).isoweekday()
+                b_date = date.fromisoformat(b["booking_date"])
+                b_dow = b_date.isoweekday()
             except (ValueError, TypeError):
                 continue
             b_start_str = extract_time_part(b["starts_at"])
@@ -180,13 +209,16 @@ def detect_conflicts(courses, approved_bookings=None):
                     continue
                 if c["day_of_week"] != b_dow:
                     continue
+                c_pat = normalize_week_pattern(c["week_pattern"] if "week_pattern" in c.keys() else "all")
+                if not date_matches_pattern(b_date, c_pat):
+                    continue
                 if p["start_m"] is None or p["end_m"] is None:
                     continue
                 if max(p["start_m"], b_start_m) < min(p["end_m"], b_end_m):
                     conflict_ids.add(c["id"])
                     conflict_details.append({
                         "type": "空間已借用衝突",
-                        "desc": f"週{c['day_of_week']} [{c['room_code']}] 已有核准借用 ({b['booking_date']} {b_start_str}-{b_end_str}，借用人：{b['applicant_name']})，與課程 {c['course_name']} ({c['starts_at']}-{c['ends_at']}) 撞期"
+                        "desc": f"週{c['day_of_week']} [{c['room_code']}] 已有核准借用 ({b['booking_date']} {b_start_str}-{b_end_str}，借用人：{b['applicant_name']})，與課程 {c['course_name']} ({WEEK_PATTERN_LABELS[c_pat]} {c['starts_at']}-{c['ends_at']}) 撞期"
                     })
 
     return conflict_ids, conflict_details
@@ -204,7 +236,7 @@ def index():
     # 查詢全院所有課程以計算衝突
     all_courses = db.execute(
         """SELECT c.id, c.user_id, c.room_id, c.course_name, c.course_code, 
-                  c.day_of_week, c.starts_at, c.ends_at, c.status,
+                  c.day_of_week, c.week_pattern, c.starts_at, c.ends_at, c.status,
                   r.code AS room_code, r.name AS room_name,
                   u.name AS teacher_name
            FROM course_preferences c
@@ -243,6 +275,7 @@ def add_course():
         day_of_week = int(request.form.get("day_of_week", 1))
     except ValueError:
         day_of_week = 1
+    week_pattern = normalize_week_pattern(request.form.get("week_pattern", "all"))
     starts_at = request.form.get("starts_at", "").strip()
     ends_at = request.form.get("ends_at", "").strip()
 
@@ -262,9 +295,9 @@ def add_course():
 
     with db:
         db.execute(
-            """INSERT INTO course_preferences (user_id, room_id, course_name, day_of_week, starts_at, ends_at)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            (target_user_id, room_id, course_name, day_of_week, starts_at, ends_at),
+            """INSERT INTO course_preferences (user_id, room_id, course_name, day_of_week, week_pattern, starts_at, ends_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (target_user_id, room_id, course_name, day_of_week, week_pattern, starts_at, ends_at),
         )
 
     flash("課程志願登記成功！", "success")
@@ -289,6 +322,7 @@ def edit_course(course_id):
         day_of_week = int(request.form.get("day_of_week", 1))
     except ValueError:
         day_of_week = 1
+    week_pattern = normalize_week_pattern(request.form.get("week_pattern", "all"))
     starts_at = request.form.get("starts_at", "").strip()
     ends_at = request.form.get("ends_at", "").strip()
 
@@ -310,9 +344,9 @@ def edit_course(course_id):
     with db:
         db.execute(
             """UPDATE course_preferences 
-               SET course_name = ?, room_id = ?, day_of_week = ?, starts_at = ?, ends_at = ?, user_id = ?
+               SET course_name = ?, room_id = ?, day_of_week = ?, week_pattern = ?, starts_at = ?, ends_at = ?, user_id = ?
                WHERE id = ?""",
-            (course_name, room_id, day_of_week, starts_at, ends_at, target_user_id, course_id),
+            (course_name, room_id, day_of_week, week_pattern, starts_at, ends_at, target_user_id, course_id),
         )
 
     flash("課程資料已成功更新！", "success")
@@ -359,7 +393,7 @@ def toggle_status(course_id):
     # 確認排課前檢查是否仍有衝堂或空間已借用衝突
     all_courses = db.execute(
         """SELECT c.id, c.user_id, c.room_id, c.course_name,
-                  c.day_of_week, c.starts_at, c.ends_at,
+                  c.day_of_week, c.week_pattern, c.starts_at, c.ends_at,
                   r.code AS room_code, u.name AS teacher_name
            FROM course_preferences c
            LEFT JOIN rooms r ON r.id = c.room_id
@@ -382,14 +416,14 @@ def toggle_status(course_id):
     return redirect(url_for("scheduling.index"))
 
 
-# 取得日曆事件 API (供 FullCalendar 載入排課事件與已核准空間借用)
+# 取得日曆事件 API (供 FullCalendar 載入排課事件與已核准空間借用，支援單／雙週動態展開)
 @bp.get("/api/events")
 @teacher_required
 def api_events():
     db = get_db()
     all_courses = db.execute(
         """SELECT c.id, c.user_id, c.room_id, c.course_name, c.status,
-                  c.day_of_week, c.starts_at, c.ends_at,
+                  c.day_of_week, c.week_pattern, c.starts_at, c.ends_at,
                   r.code AS room_code, u.name AS teacher_name
            FROM course_preferences c
            LEFT JOIN rooms r ON r.id = c.room_id
@@ -399,28 +433,55 @@ def api_events():
     approved_bookings = get_approved_bookings(db)
     conflict_ids, _ = detect_conflicts(all_courses, approved_bookings)
 
+    # 解析 FullCalendar 傳入的日期區間 (?start=...&end=...)，若無則預設顯示本週
+    start_param = (request.args.get("start") or "")[:10]
+    end_param = (request.args.get("end") or "")[:10]
+    try:
+        range_start = date.fromisoformat(start_param)
+        range_end = date.fromisoformat(end_param)
+        if range_end <= range_start or (range_end - range_start).days > 62:
+            raise ValueError
+    except ValueError:
+        today = date.today()
+        range_start = today - timedelta(days=today.weekday())
+        range_end = range_start + timedelta(days=7)
+
+    visible_days = []
+    cursor = range_start
+    while cursor < range_end:
+        visible_days.append(cursor)
+        cursor += timedelta(days=1)
+
     events = []
     for c in all_courses:
         is_conflict = c["id"] in conflict_ids
         is_confirmed = c["status"] == "已確認"
+        pat = normalize_week_pattern(c["week_pattern"])
         if is_conflict:
             bg, border = "#dc3545", "#b02a37"
         elif is_confirmed:
             bg, border = "#198754", "#146c43"
         else:
             bg, border = "#1d5c7a", "#144359"
-        prefix = "[已確認] " if is_confirmed and not is_conflict else ""
-        events.append({
-            "id": str(c["id"]),
-            "title": f"{prefix}{c['course_name']} ({c['teacher_name']} - {c['room_code'] or '未排教室'})",
-            # FullCalendar 的 daysOfWeek: 0為週日, 1為週一, ..., 5為週五, 6為週六
-            "daysOfWeek": [c["day_of_week"] % 7],
-            "startTime": c["starts_at"],
-            "endTime": c["ends_at"],
-            "backgroundColor": bg,
-            "borderColor": border,
-            "textColor": "#ffffff",
-        })
+
+        tags = []
+        if is_confirmed and not is_conflict:
+            tags.append("已確認")
+        if pat != "all":
+            tags.append(WEEK_PATTERN_LABELS[pat])
+        prefix = f"[{'・'.join(tags)}] " if tags else ""
+
+        for day in visible_days:
+            if day.isoweekday() == c["day_of_week"] and date_matches_pattern(day, pat):
+                events.append({
+                    "id": str(c["id"]),
+                    "title": f"{prefix}{c['course_name']} ({c['teacher_name']} - {c['room_code'] or '未排教室'})",
+                    "start": f"{day.isoformat()}T{c['starts_at']}:00",
+                    "end": f"{day.isoformat()}T{c['ends_at']}:00",
+                    "backgroundColor": bg,
+                    "borderColor": border,
+                    "textColor": "#ffffff",
+                })
 
     # 同步顯示已核准的空間借用（橘黃色，不可拖曳），方便管理員排課避開
     for b in approved_bookings:
@@ -474,7 +535,7 @@ def api_update_time():
     # 拖曳更新後立即重算衝堂與空間已借用衝突，回傳即時警示
     all_courses = db.execute(
         """SELECT c.id, c.user_id, c.room_id, c.course_name,
-                  c.day_of_week, c.starts_at, c.ends_at,
+                  c.day_of_week, c.week_pattern, c.starts_at, c.ends_at,
                   r.code AS room_code, u.name AS teacher_name
            FROM course_preferences c
            LEFT JOIN rooms r ON r.id = c.room_id

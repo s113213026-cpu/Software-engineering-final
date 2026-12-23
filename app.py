@@ -33,6 +33,10 @@ def create_app(config=None):
             response.headers["Expires"] = "0"
         return response
 
+    @app.errorhandler(403)
+    def forbidden(_error):
+        return render_template("403.html"), 403
+
     @app.get("/")
     def home():
         conn = db.get_db()

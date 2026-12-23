@@ -76,6 +76,14 @@
                 </select>
             </label>
 
+            <label class="sched-field">上課週次
+                <select name="week_pattern" required>
+                    <option value="all">每週上課</option>
+                    <option value="odd">僅單週上課（第 1、3、5…週）</option>
+                    <option value="even">僅雙週上課（第 2、4、6…週）</option>
+                </select>
+            </label>
+
             <label class="sched-field">開始時間 (08:00–21:30)
                 <input type="time" name="starts_at" value="09:00" min="08:00" max="21:30" required>
             </label>
@@ -104,6 +112,7 @@
             <div>
                 <div class="sched-cal-title-row">
                     <h2 id="sched-cal-title">全院排課週日曆檢視</h2>
+                    <span id="week-parity-badge" class="sched-mode-badge viewer">計算週次中…</span>
                     <button id="toggle-weekend-btn" type="button" class="sched-btn sched-btn-toggle">
                         包含週末 (六／日)：關閉中
                     </button>
@@ -155,7 +164,16 @@
                         </td>
                         <td><strong>{{ course.teacher_name }}</strong></td>
                         <td>{{ course.course_name }}</td>
-                        <td>週{{ ['一','二','三','四','五','六','日'][course.day_of_week - 1] }}</td>
+                        <td>
+                            週{{ ['一','二','三','四','五','六','日'][course.day_of_week - 1] }}
+                            {% if course.week_pattern == 'odd' %}
+                            <small style="color: #753f1e; font-weight: 700;">（單週）</small>
+                            {% elif course.week_pattern == 'even' %}
+                            <small style="color: #005b4b; font-weight: 700;">（雙週）</small>
+                            {% else %}
+                            <small style="color: var(--muted);">（每週）</small>
+                            {% endif %}
+                        </td>
                         <td>{{ course.starts_at }} ~ {{ course.ends_at }}</td>
                         <td>{{ course.room_code or '尚未指定' }}</td>
                         <td>
@@ -173,7 +191,7 @@
 
                                 <button type="button"
                                         class="sched-btn sched-btn-sm sched-btn-edit"
-                                        onclick="openEditModal('{{ course.id }}', '{{ course.course_name|escape }}', '{{ course.day_of_week }}', '{{ course.starts_at }}', '{{ course.ends_at }}', '{{ course.room_id or '' }}', '{{ course.user_id }}')">
+                                        onclick="openEditModal('{{ course.id }}', '{{ course.course_name|escape }}', '{{ course.day_of_week }}', '{{ course.week_pattern or 'all' }}', '{{ course.starts_at }}', '{{ course.ends_at }}', '{{ course.room_id or '' }}', '{{ course.user_id }}')">
                                     修改
                                 </button>
 
@@ -224,6 +242,14 @@
                     <option value="5">星期五</option>
                     <option value="6">星期六</option>
                     <option value="7">星期日</option>
+                </select>
+            </label>
+
+            <label class="sched-field">上課週次
+                <select name="week_pattern" id="edit_week_pattern" required>
+                    <option value="all">每週上課</option>
+                    <option value="odd">僅單週上課（第 1、3、5…週）</option>
+                    <option value="even">僅雙週上課（第 2、4、6…週）</option>
                 </select>
             </label>
 
@@ -310,6 +336,19 @@ document.addEventListener('DOMContentLoaded', function() {
         events: "{{ url_for('scheduling.api_events') }}",
         editable: isAdmin,
 
+        datesSet: function(info) {
+            const badge = document.getElementById('week-parity-badge');
+            if (!badge) return;
+            // 計算目前顯示週的 ISO 週次（週一所在週）
+            const d = new Date(Date.UTC(info.start.getFullYear(), info.start.getMonth(), info.start.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            const isoWeek = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            const parityText = (isoWeek % 2 === 1) ? '單週' : '雙週';
+            badge.textContent = `目前檢視：第 ${isoWeek} 週（${parityText}）`;
+        },
+
         eventDrop: function(info) {
             handleEventChange(info);
         },
@@ -379,13 +418,14 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-function openEditModal(courseId, courseName, dayOfWeek, startsAt, endsAt, roomId, teacherId) {
+function openEditModal(courseId, courseName, dayOfWeek, weekPattern, startsAt, endsAt, roomId, teacherId) {
     const modal = document.getElementById('editModal');
     const form = document.getElementById('editForm');
 
     form.action = `/scheduling/edit/${courseId}`;
     document.getElementById('edit_course_name').value = courseName;
     document.getElementById('edit_day_of_week').value = dayOfWeek;
+    document.getElementById('edit_week_pattern').value = weekPattern || 'all';
     document.getElementById('edit_starts_at').value = startsAt;
     document.getElementById('edit_ends_at').value = endsAt;
     document.getElementById('edit_room_id').value = roomId || '';
